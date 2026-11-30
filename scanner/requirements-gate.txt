@@ -1,0 +1,5 @@
+# What a gate re-check needs (review reply / approval): GitHub client + mock AWS.
+boto3>=1.40
+moto[dynamodb,s3]>=5.1,<6
+requests>=2.32
+pyyaml>=6

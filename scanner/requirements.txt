@@ -1,8 +1,6 @@
+# Full scan. Gate re-checks install only requirements-gate.txt.
+-r requirements-gate.txt
 anthropic>=2.15,<3
-boto3>=1.40
-moto[dynamodb,s3]>=5.1,<6
-requests>=2.32
 packaging>=24
-pyyaml>=6
 pydantic>=2.8
 semgrep>=1.100

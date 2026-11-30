@@ -41,7 +41,8 @@ real model calls.
   comment** and **a security-team member has approved the PR** (an approving review on the current commit).
   A new push re-scans. A finding that is still present keeps its existing comment thread, so replies already
   given still count; only new findings get new comments, and threads whose finding is gone are marked as such.
-  The approval has to be on the new commit.
+  An approval stays valid across pushes until a scan reports a Critical finding that did not exist when it was
+  given (`approval_persistence` in `config.yml`; an incomplete scan always needs its own approval).
 - A scan that could not complete (model unavailable, Semgrep crash) also needs a sign-off: the gate fails closed.
 
 ### Hardening of the scanner itself
