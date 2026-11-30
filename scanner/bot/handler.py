@@ -16,8 +16,8 @@ import re
 import time
 
 from scanner import aws
-from scanner.common import (Finding, code_fingerprint, config, is_code, is_sensitive, parse_patch, route_for,
-                            strip_comments)
+from scanner.common import (Finding, code_fingerprint, config, is_code, is_sensitive, package_of, parse_patch,
+                            route_for, strip_comments)
 from scanner.github import GitHub
 
 GATE_MARKER = "<!-- secscan:gate -->"
@@ -126,10 +126,12 @@ def scan(gh: GitHub, n: int) -> dict:
 
     # ---- 2. per-PR LLM analysis (Lambda): only stripped code crosses this boundary
     chunks = []
+    wiring = {f"{package_of(e['path'])}/{w}" for e in text_entries if e["handling"] == "semgrep + LLM"
+              for w in cfg["context"]["wiring_files"]}
     for e in text_entries:
         if e["handling"] != "semgrep + LLM":
             continue
-        chunk, problem = _chunk(e, cfg["budget"]["max_chunk_chars"])
+        chunk, problem = _chunk(e, cfg["budget"]["max_chunk_chars"], full=e["path"] in wiring)
         if problem:
             errors.append(f"{e['path']}: {problem}")
         elif chunk:
@@ -139,9 +141,18 @@ def scan(gh: GitHub, n: int) -> dict:
     llm = {"findings": [], "errors": [], "notes": [], "routing": [], "usage": {"usd": 0.0, "calls": 0}, "change_summary": ""}
     if chunks:
         t = time.time()
+        # Unchanged wiring files of every touched package, as read-only context.
+        context_files = []
+        for path in sorted(wiring - set(by_path)):
+            text = gh.content(path, head)
+            if text:
+                lines = strip_comments(path, text).splitlines()
+                context_files.append({"path": path, "package": package_of(path),
+                                      "numbered": "\n".join(f" {i:>5}| {l}" for i, l in enumerate(lines, 1) if l.strip())})
         try:
             llm = aws.invoke_lambda("per-pr-analysis", {
                 "pr": {"title": pr["title"], "body": pr.get("body") or ""}, "chunks": chunks,
+                "context_files": context_files,
                 "already_reported": [{"path": f.path, "line": f.line, "title": f.title} for f in findings],
                 "deadline": t0 + cfg["budget"]["max_seconds"] - 60})
         except Exception as ex:
@@ -173,7 +184,8 @@ def scan(gh: GitHub, n: int) -> dict:
 
     metrics = {"duration_s": round(time.time() - t0, 1), **timings, "llm_usd": llm["usage"].get("usd", 0.0),
                "llm_calls": llm["usage"].get("calls", 0), "files": len(entries),
-               "llm_chunks_scanned": sum(1 for r in llm["routing"] if r["decision"] == "deep scan"),
+               "llm_files_scanned": sum(1 for r in llm["routing"] if r["decision"] == "deep scan"),
+               "llm_scan_calls": llm["usage"].get("scan_calls", 0),
                **{f"findings_{s}": sum(1 for d in placed if d["severity"] == s) for s in ORDER}}
 
     # ---- post one review
@@ -208,14 +220,15 @@ def scan(gh: GitHub, n: int) -> dict:
     return {"verdict": verdict, "metrics": metrics, "audit": record["sk"]}
 
 
-def _chunk(e: dict, max_chars: int):
-    """Stripped, line-numbered view of one changed file for the LLM stage."""
+def _chunk(e: dict, max_chars: int, full: bool = False):
+    """Stripped, line-numbered view of one changed file for the LLM stage. Long files
+    are cut to the regions around each change unless `full` (wiring files)."""
     stripped = strip_comments(e["path"], e["head"]).splitlines()
     added = [i for i in e["added"] if i <= len(stripped) and stripped[i - 1].strip()]
     if not added:
         return None, None
     added_set = set(added)
-    if len(stripped) <= 400:
+    if full or len(stripped) <= 400:
         show = list(range(1, len(stripped) + 1))
     else:
         show = sorted({j for i in added for j in range(max(1, i - 40), min(len(stripped), i + 40) + 1)})
@@ -226,14 +239,17 @@ def _chunk(e: dict, max_chars: int):
         out.append(f"{'+' if i in added_set else ' '}{i:>5}| {stripped[i - 1]}")
         prev = i
     numbered = "\n".join(out)
+    if full and len(numbered) > max_chars:
+        return _chunk(e, max_chars)  # too long to show whole: fall back to the changed regions
     if len(numbered) > max_chars:
-        return None, f"change is too large for one LLM chunk ({len(numbered)} chars); not LLM-scanned"
+        return None, f"change is too large to send to the LLM ({len(numbered)} chars); not LLM-scanned"
     added_only = "\n".join(f"+{i:>5}| {stripped[i - 1]}" for i in added)
     sensitive = is_sensitive(e["path"])
     if len(added_only) > 8000:
         added_only = added_only[:8000] + "\n(more added lines not shown)"
         sensitive = True  # the triager only saw part of it, so don't let it triage this out
     return {"id": f"c{abs(hash(e['path'])) % 10**8}", "path": e["path"], "route": e["route"], "sensitive": sensitive,
+            "package": package_of(e["path"]),
             "numbered": numbered, "added_only": added_only}, None
 
 

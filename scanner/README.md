@@ -23,9 +23,12 @@ real model calls.
    analysis; app and infra code goes to Semgrep and the LLM.
 2. **Reproducible analysis** runs the dependency check against the stored intel snapshot, the base-image
    check, the secrets scan and Semgrep. No model, no GitHub credential.
-3. **LLM analysis**: Prompt 1 (triage, `claude-sonnet-5-5`) picks the chunks worth a deep look and writes its own summary
-   of the change; Prompt 2 (scan, `claude-opus-5-5`) reviews each chunk against general security principles and the
-   compliance rules. Files on sensitive paths skip triage and are always scanned.
+3. **LLM analysis**: Prompt 1 (triage, `claude-sonnet-5-5`) picks the files worth a deep look and writes its own summary
+   of the change. Prompt 2 (scan, `claude-opus-5-5`) reviews all selected files in **one call**, together with the
+   unchanged wiring files of each touched package (`context.wiring_files`) as read-only context, against general
+   security principles and the compliance rules. A PR too large for one call (`budget.max_input_tokens_per_call`) is
+   split by package. Files on sensitive paths skip triage; spec files and migrations are never sensitive. Anything
+   left unscanned because of the token, dollar or time budget is listed as a scan error and fails the gate closed.
 4. **Bot** scores, posts one review with inline comments, writes the audit record, and sets the
    `security-scan/gate` commit status.
 
