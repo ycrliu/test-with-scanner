@@ -1,0 +1,20 @@
+{
+ "body": {
+  "S": "{\"author\":\"ycrliu\",\"base_sha\":\"76ae83ef63a99228115d413d42dba37b60c2fadd\",\"errors\":[],\"findings\":[],\"head_sha\":\"264bc59f0db883b2a88d890780ce1fe964927654\",\"metrics\":{\"duration_s\":1.9,\"files\":1,\"findings_critical\":0,\"findings_high\":0,\"findings_low\":0,\"findings_medium\":0,\"llm_calls\":0,\"llm_chunks_scanned\":0,\"llm_usd\":0.0,\"reproducible_s\":0.0},\"models\":null,\"pr\":6,\"repo\":\"ycrliu/test-with-scanner\",\"review_id\":6121064102,\"review_url\":\"https://github.com/ycrliu/test-with-scanner/pull/6#pullrequestreview-6121064102\",\"routing\":[{\"handling\":\"auto-approved (docs)\",\"path\":\"README.md\",\"route\":\"docs\"}],\"scanned_at\":\"2026-11-30T21:41:35Z\",\"scanner_ref\":\"76ae83ef63a99228115d413d42dba37b60c2fadd\",\"verdict\":\"auto-approved\"}"
+ },
+ "hash": {
+  "S": "f8d67a235a23652e90e74efc2a0e0b67d9e168fd6086e8ba1f2122ff614eb15d"
+ },
+ "pk": {
+  "S": "ycrliu/test-with-scanner#6"
+ },
+ "prev_hash": {
+  "S": "0000000000000000000000000000000000000000000000000000000000000000"
+ },
+ "sk": {
+  "S": "2026-11-30T21:41:35Z#0000#SCAN"
+ },
+ "type": {
+  "S": "SCAN"
+ }
+}
