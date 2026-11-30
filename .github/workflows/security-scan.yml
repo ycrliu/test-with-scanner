@@ -41,7 +41,15 @@ jobs:
           cache: pip
           cache-dependency-path: scanner/requirements*.txt
       # A full scan needs Semgrep and the model SDK; a gate re-check needs neither.
-      - run: pip install -q -r scanner/requirements${{ github.event_name != 'pull_request_target' && '-gate' || '' }}.txt
+      # Review events take this workflow file from the PR but scanner/ from main, so
+      # fall back to the full set if main does not have the gate file (yet).
+      - name: Install dependencies
+        run: |
+          reqs=scanner/requirements.txt
+          if [ "${{ github.event_name }}" != "pull_request_target" ] && [ -f scanner/requirements-gate.txt ]; then
+            reqs=scanner/requirements-gate.txt
+          fi
+          pip install -q -r "$reqs"
       - name: Invoke scanning bot
         env:
           GITHUB_TOKEN: ${{ github.token }}
