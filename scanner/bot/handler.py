@@ -6,7 +6,7 @@ file by path, calls the two analysis stages, posts the results, and owns the
 merge gate.
 
   pull request opened / pushed  -> scan()   route, analyse, comment, set gate
-  review / comment / sign-off   -> gate()   re-evaluate the gate for the head commit
+  review reply / approval       -> gate()   re-evaluate the gate for the head commit
 """
 from __future__ import annotations
 
@@ -39,9 +39,6 @@ def handler(event: dict, _ctx) -> dict:
             return scan(gh, payload["pull_request"]["number"])
     elif name in ("pull_request_review", "pull_request_review_comment"):
         return gate(gh, payload["pull_request"]["number"])
-    elif name == "issue_comment":
-        if payload["issue"].get("pull_request") and payload["comment"]["body"].strip().startswith("/security"):
-            return gate(gh, payload["issue"]["number"])
     return {"ignored": f"{name}/{payload.get('action')}"}
 
 
@@ -271,7 +268,7 @@ def _comment(d: dict) -> str:
         out += ["", f"**Fix:** {d['remediation']}"]
     if d["severity"] == "critical":
         why = "Compliance-rule breaches are always Critical. " if d.get("compliance_rule") else ""
-        out += ["", f"> ⛔ **Blocks merge.** {why}The PR author must reply to this comment (fix, or explain why it is a false positive / accepted risk), and the security team must sign off."]
+        out += ["", f"> ⛔ **Blocks merge.** {why}The PR author must reply to this comment (fix, or explain why it is a false positive / accepted risk), and a security-team member must approve the PR."]
     return "\n".join(out)
 
 
@@ -282,8 +279,8 @@ def _summary(verdict, placed, entries, errors, notes, metrics, llm, head) -> str
         "auto-approved": "## ✅ Security scan: LGTM (auto-approved)\nOnly docs, static assets or comments changed; no analysis needed beyond the secrets scan.",
         "lgtm": "## ✅ Security scan: LGTM\nNo security findings. Nothing blocks this PR.",
         "comments": f"## 🟡 Security scan: {len(placed)} non-blocking finding{'s' if len(placed) != 1 else ''}\n{count_text}. None are Critical, so nothing blocks this PR; please read the inline comments.",
-        "blocked": f"## ⛔ Security scan: blocked\n{count_text}. Critical findings block the merge until the author replies to each one **and** the security team signs off.",
-        "incomplete": "## ⚠️ Security scan: incomplete\nPart of the scan failed, so this PR needs a manual security-team sign-off.",
+        "blocked": f"## ⛔ Security scan: blocked\n{count_text}. Critical findings block the merge until the author replies to each one **and** a security-team member approves the PR.",
+        "incomplete": "## ⚠️ Security scan: incomplete\nPart of the scan failed, so this PR needs a security-team approval.",
     }[verdict]
     out = [head_line, ""]
     loose = [d for d in placed if not d["inline"]]
@@ -343,29 +340,27 @@ def gate(gh: GitHub, n: int, pr: dict | None = None) -> dict:
     # --- security-team sign-off, on this head commit, after this scan
     team = set(cfg["security_team"])
     signoff, rejected = None, []
-    candidates = [(r["user"]["login"], r.get("submitted_at") or "", r["html_url"], "approving review")
+    # The only sign-off is an approving review ("stamp") from a security-team member.
+    # GitHub itself does not let anyone approve their own PR.
+    candidates = [(r["user"]["login"], r.get("submitted_at") or "", r["html_url"])
                   for r in gh.reviews(n) if r["state"] == "APPROVED" and r["commit_id"] == head]
-    candidates += [(c["user"]["login"], c["created_at"], c["html_url"], "`/security-signoff`")
-                   for c in gh.issue_comments(n) if c["body"].strip().startswith("/security-signoff")]
-    for login, when, link, how in sorted(candidates, key=lambda x: x[1]):
+    for login, when, link in sorted(candidates, key=lambda x: x[1]):
         if when < s["scanned_at"]:
             continue  # predates the scan of this commit
         if login not in team:
-            rejected.append(f"@{login} is not on the security team")
-        elif login == author and not cfg["allow_self_signoff"]:
-            rejected.append(f"@{login} cannot sign off on their own PR")
+            rejected.append(f"@{login} approved but is not on the security team")
         else:
-            signoff = {"by": login, "at": when, "url": link, "how": how}
+            signoff = {"by": login, "at": when, "url": link}
 
     passed = len(replied) == len(need_reply) and signoff is not None
     if passed:
-        desc = f"Passed: {len(crit)} critical acknowledged by author, signed off by @{signoff['by']}"
+        desc = f"Passed: {len(crit)} critical acknowledged by author, approved by @{signoff['by']}"
     else:
         todo = []
         if len(replied) < len(need_reply):
             todo.append(f"author reply on {len(need_reply) - len(replied)} of {len(need_reply)} critical finding(s)")
         if not signoff:
-            todo.append("security-team sign-off")
+            todo.append("security-team approval")
         desc = "Blocked: needs " + " + ".join(todo)
     gh.set_status(head, "success" if passed else "failure", desc, ctx, url)
 
@@ -380,13 +375,11 @@ def gate(gh: GitHub, n: int, pr: dict | None = None) -> dict:
         if not f.get("comment_id"):
             lines.append(f"- [ ] {f['title']} (`{f['path']}`): no inline thread; covered by the security sign-off")
     if signoff:
-        lines.append(f"- [x] Security-team sign-off: [@{signoff['by']} via {signoff['how']}]({signoff['url']})")
+        lines.append(f"- [x] Security-team stamp: [approved by @{signoff['by']}]({signoff['url']})")
     else:
-        lines.append("- [ ] Security-team sign-off: a member of " + ", ".join(f"@{t}" for t in sorted(team))
-                     + " approves the PR or comments `/security-signoff <reason>`")
+        lines.append("- [ ] Security-team stamp: an approving review from " + " or ".join(f"@{t}" for t in sorted(team))
+                     + " (someone other than the PR author)")
     lines += [f"- ⚠️ Ignored: {r}" for r in rejected]
-    if cfg["allow_self_signoff"] and signoff and signoff["by"] == author:
-        lines += ["", "<sub>Demo configuration: `allow_self_signoff` is on, so the author could sign off on their own PR. Off in production.</sub>"]
     lines += ["", "<sub>A new push re-runs the scan and resets this checklist.</sub>"]
     body = "\n".join(lines)
 
