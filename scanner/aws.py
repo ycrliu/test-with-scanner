@@ -212,12 +212,18 @@ def get_secret(name: str) -> str:
     return value
 
 
-def _handlers():
-    from scanner.bot.handler import handler as bot
-    from scanner.llm.handler import handler as llm
-    from scanner.reproducible.task import handler as repro
-
-    return {"scanning-bot": bot, "per-pr-analysis": llm, "reproducible-analysis": repro}
+def _handler(name: str):
+    # Imported on demand: a gate re-check only needs the bot, so that run does not
+    # have to install the model SDK or Semgrep.
+    if name == "scanning-bot":
+        from scanner.bot.handler import handler
+    elif name == "per-pr-analysis":
+        from scanner.llm.handler import handler
+    elif name == "reproducible-analysis":
+        from scanner.reproducible.task import handler
+    else:
+        raise KeyError(name)
+    return handler
 
 
 def _call(kind: str, name: str, payload: dict) -> dict:
@@ -227,7 +233,7 @@ def _call(kind: str, name: str, payload: dict) -> dict:
     token = _current_function.set(name)
     t0 = time.time()
     try:
-        result = _handlers()[name](wire, None)
+        result = _handler(name)(wire, None)
     finally:
         _current_function.reset(token)
     print(f"[mock-{kind}] end   {name} {time.time() - t0:.1f}s", flush=True)

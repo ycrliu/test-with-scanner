@@ -37,7 +37,7 @@ def handler(event: dict, _ctx) -> dict:
     if name in ("pull_request", "pull_request_target"):
         if payload["action"] in ("opened", "synchronize", "reopened", "ready_for_review"):
             return scan(gh, payload["pull_request"]["number"])
-    elif name in ("pull_request_review", "pull_request_review_comment"):
+    elif name == "pull_request_review":
         return gate(gh, payload["pull_request"]["number"])
     return {"ignored": f"{name}/{payload.get('action')}"}
 
