@@ -386,26 +386,48 @@ def gate(gh: GitHub, n: int, pr: dict | None = None) -> dict:
 
     # --- author replies on each critical thread
     replies = {}
-    for c in gh.review_comments(n):
+    review_comments = gh.review_comments(n)
+    posted_at = {c["id"]: c["created_at"] for c in review_comments}
+    for c in review_comments:
         if c.get("in_reply_to_id") and c["user"]["login"] == author and c["user"]["type"] != "Bot":
             replies.setdefault(c["in_reply_to_id"], c["html_url"])
     need_reply = [f for f in crit if f.get("comment_id")]
     replied = [f for f in need_reply if f["comment_id"] in replies]
 
-    # --- security-team sign-off, on this head commit, after this scan
+    # --- security-team stamp: an approving review from a team member. GitHub itself
+    # does not let anyone approve their own PR.
+    #
+    # How long a stamp lasts is `approval_persistence` in config.yml:
+    #   until_new_critical  it survives later pushes until a scan reports a Critical
+    #                       finding that did not exist when it was given (default)
+    #   always              one stamp covers the PR for good
+    #   per_commit          every push needs a new stamp
     team = set(cfg["security_team"])
-    signoff, rejected = None, []
-    # The only sign-off is an approving review ("stamp") from a security-team member.
-    # GitHub itself does not let anyone approve their own PR.
-    candidates = [(r["user"]["login"], r.get("submitted_at") or "", r["html_url"])
-                  for r in gh.reviews(n) if r["state"] == "APPROVED" and r["commit_id"] == head]
-    for login, when, link in sorted(candidates, key=lambda x: x[1]):
-        if when < s["scanned_at"]:
-            continue  # predates the scan of this commit
+    mode = cfg.get("approval_persistence", "until_new_critical")
+    signoff, rejected, stale = None, [], None
+    approvals = sorted(((r.get("submitted_at") or "", r) for r in gh.reviews(n) if r["state"] == "APPROVED"), key=lambda x: x[0])
+    for when, r in approvals:
+        login = r["user"]["login"]
         if login not in team:
             rejected.append(f"@{login} approved but is not on the security team")
+            continue
+        stamp = {"by": login, "at": when, "url": r["html_url"], "commit": r["commit_id"][:7]}
+        if mode == "per_commit" or s["errors"]:
+            # An incomplete scan left code unreviewed, so it always needs a stamp of its own.
+            ok = r["commit_id"] == head and when >= s["scanned_at"]
+            new_since = []
+        elif mode == "always":
+            ok, new_since = True, []
         else:
-            signoff = {"by": login, "at": when, "url": link}
+            seen_before = {f["id"] for x in records if x["type"] == "SCAN" and x["body"]["scanned_at"] <= when
+                           for f in x["body"]["findings"] if f["severity"] == "critical"}
+            new_since = [f for f in crit if f["id"] not in seen_before
+                         and not (f.get("comment_id") in posted_at and posted_at[f["comment_id"]] <= when)]
+            ok = not new_since
+        if ok:
+            signoff, stale = stamp, None
+        else:
+            stale = {**stamp, "new": [f["title"] for f in new_since]}
 
     passed = len(replied) == len(need_reply) and signoff is not None
     if passed:
@@ -429,19 +451,26 @@ def gate(gh: GitHub, n: int, pr: dict | None = None) -> dict:
     for f in crit:
         if not f.get("comment_id"):
             lines.append(f"- [ ] {f['title']} (`{f['path']}`): no inline thread; covered by the security sign-off")
+    who = " or ".join(f"@{t}" for t in sorted(team))
     if signoff:
-        lines.append(f"- [x] Security-team stamp: [approved by @{signoff['by']}]({signoff['url']})")
+        lines.append(f"- [x] Security-team stamp: [approved by @{signoff['by']}]({signoff['url']}) on `{signoff['commit']}`")
+    elif stale and stale["new"]:
+        lines.append(f"- [ ] Security-team stamp: @{stale['by']}'s approval predates {len(stale['new'])} new Critical "
+                     f"finding{'s' if len(stale['new']) != 1 else ''} ({'; '.join(stale['new'])}). Needs a fresh approval from {who}")
+    elif stale:
+        lines.append(f"- [ ] Security-team stamp: @{stale['by']}'s approval was for an earlier commit. Needs a fresh approval from {who}")
     else:
-        lines.append("- [ ] Security-team stamp: an approving review from " + " or ".join(f"@{t}" for t in sorted(team))
-                     + " (someone other than the PR author)")
+        lines.append(f"- [ ] Security-team stamp: an approving review from {who} (someone other than the PR author)")
     lines += [f"- ⚠️ Ignored: {r}" for r in rejected]
-    lines += ["", "<sub>A new push re-runs the scan. Replies on findings that are still present carry over; the approval must be on the latest commit.</sub>"]
+    keeps = {"until_new_critical": "a security-team approval stays valid unless a scan reports a new Critical finding",
+             "always": "a security-team approval stays valid", "per_commit": "the approval must be on the latest commit"}[mode]
+    lines += ["", f"<sub>A new push re-runs the scan. Replies on findings that are still present carry over; {keeps}.</sub>"]
     body = "\n".join(lines)
 
     gates = [r["body"] for r in records if r["type"] == "GATE"]
     sticky = gates[-1].get("sticky_comment_id") if gates else None
     state = {"head_sha": head, "passed": passed, "replied": sorted(f["id"] for f in replied),
-             "signoff": signoff, "rejected": rejected}
+             "signoff": signoff, "rejected": rejected, "stale_approval": stale}
     last_state = {k: gates[-1].get(k) for k in state} if gates else None
     if state != last_state:
         if sticky:

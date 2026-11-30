@@ -36,6 +36,11 @@ not_sensitive_paths:
 # Sign-off is an approving review from one of these GitHub logins. GitHub does not
 # allow approving your own PR, so the stamp always comes from someone other than the author.
 security_team: ["ycrliu", "rl59149"]
+# How long an approval lasts across later pushes to the same PR:
+#   until_new_critical  until a scan reports a Critical finding that did not exist when it was given
+#   always              one approval covers the PR for good (a later push can then add anything)
+#   per_commit          every push needs a new approval
+approval_persistence: until_new_critical
 status_context: "security-scan/gate"
 
 # --- 2. Per-PR analysis (LLM) ---------------------------------------------------
