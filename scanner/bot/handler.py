@@ -16,8 +16,9 @@ import re
 import time
 
 from scanner import aws
+from scanner import context as ctx
 from scanner.common import (Finding, code_fingerprint, config, is_code, is_sensitive, package_of, parse_patch,
-                            route_for, strip_comments)
+                            removed_lines, route_for, strip_comments)
 from scanner.github import GitHub
 
 GATE_MARKER = "<!-- secscan:gate -->"
@@ -61,10 +62,13 @@ def scan(gh: GitHub, n: int) -> dict:
     for f in gh.pr_files(n):
         path, status = f["filename"], f["status"]
         route = route_for(path)
-        e = {"path": path, "route": route, "status": status, "head": None, "base": None, "added": [], "right": []}
+        e = {"path": path, "route": route, "status": status, "head": None, "base": None, "added": [], "right": [],
+             "removed": removed_lines(f.get("patch"))}
         entries.append(e)
         if status == "removed":
             e["handling"] = "deleted"
+            if route == "dependency" or path.endswith(".tf"):
+                e["base"] = gh.content(path, base)  # so the plan / dependency list shows what went away
             continue
         e["head"] = gh.content(path, head)
         if e["head"] is None:
@@ -138,6 +142,8 @@ def scan(gh: GitHub, n: int) -> dict:
     llm = {"findings": [], "errors": [], "notes": [], "routing": [], "usage": {"usd": 0.0, "calls": 0}, "change_summary": ""}
     if chunks:
         t = time.time()
+        llm_context, context_sources = ctx.assemble(pr, entries)
+        notes.append(f"Context assembled for the model: {context_sources}.")
         # Unchanged wiring files of every touched package, as read-only context.
         context_files = []
         for path in sorted(wiring - set(by_path)):
@@ -149,7 +155,7 @@ def scan(gh: GitHub, n: int) -> dict:
         try:
             llm = aws.invoke_lambda("per-pr-analysis", {
                 "pr": {"title": pr["title"], "body": pr.get("body") or ""}, "chunks": chunks,
-                "context_files": context_files,
+                "context_files": context_files, "context": llm_context,
                 "already_reported": [{"path": f.path, "line": f.line, "title": f.title} for f in findings],
                 "deadline": t0 + cfg["budget"]["max_seconds"] - 60})
         except Exception as ex:
@@ -273,32 +279,42 @@ def _match_keys(f: dict, strict: bool = True) -> list[tuple]:
 
 
 def _chunk(e: dict, max_chars: int, full: bool = False):
-    """Stripped, line-numbered view of one changed file for the LLM stage. Long files
-    are cut to the regions around each change unless `full` (wiring files)."""
+    """Stripped, line-numbered view of one changed file for the LLM stage: added lines
+    marked "+", removed lines marked "-" (a deleted check is as much a change as an
+    added one). Long files are cut to the regions around each change unless `full`."""
     stripped = strip_comments(e["path"], e["head"]).splitlines()
     added = [i for i in e["added"] if i <= len(stripped) and stripped[i - 1].strip()]
-    if not added:
+    removed: dict[int, list[str]] = {}
+    if e.get("base") and e.get("removed"):
+        old = strip_comments(e["path"], e["base"]).splitlines()
+        for left, pos in e["removed"]:
+            if left <= len(old) and old[left - 1].strip():
+                removed.setdefault(min(pos, len(stripped) + 1), []).append(old[left - 1])
+    if not added and not removed:
         return None, None
     added_set = set(added)
     if full or len(stripped) <= 400:
         show = list(range(1, len(stripped) + 1))
     else:
-        show = sorted({j for i in added for j in range(max(1, i - 40), min(len(stripped), i + 40) + 1)})
+        show = sorted({j for i in [*added, *removed] for j in range(max(1, i - 40), min(len(stripped), i + 40) + 1)})
     out, prev = [], 0
     for i in show:
         if prev and i != prev + 1:
             out.append("     ...")
+        out += [f"-     | {r}" for r in removed.get(i, [])]
         out.append(f"{'+' if i in added_set else ' '}{i:>5}| {stripped[i - 1]}")
         prev = i
+    out += [f"-     | {r}" for r in removed.get(len(stripped) + 1, [])]
     numbered = "\n".join(out)
     if full and len(numbered) > max_chars:
         return _chunk(e, max_chars)  # too long to show whole: fall back to the changed regions
     if len(numbered) > max_chars:
         return None, f"change is too large to send to the LLM ({len(numbered)} chars); not LLM-scanned"
-    added_only = "\n".join(f"+{i:>5}| {stripped[i - 1]}" for i in added)
+    changed = [(i, f"+{i:>5}| {stripped[i - 1]}") for i in added] + [(pos - 0.5, f"-     | {r}") for pos, rs in removed.items() for r in rs]
+    added_only = "\n".join(line for _, line in sorted(changed, key=lambda x: x[0]))
     sensitive = is_sensitive(e["path"])
     if len(added_only) > 8000:
-        added_only = added_only[:8000] + "\n(more added lines not shown)"
+        added_only = added_only[:8000] + "\n(more changed lines not shown)"
         sensitive = True  # the triager only saw part of it, so don't let it triage this out
     return {"id": f"c{abs(hash(e['path'])) % 10**8}", "path": e["path"], "route": e["route"], "sensitive": sensitive,
             "package": package_of(e["path"]),

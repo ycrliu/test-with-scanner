@@ -155,6 +155,22 @@ def parse_patch(patch: str | None) -> tuple[set[int], set[int]]:
     return added, right
 
 
+def removed_lines(patch: str | None) -> list[tuple[int, int]]:
+    """(line number in the old file, right-side line it sat in front of) for every removed line."""
+    out, left, right = [], 0, 0
+    for raw in (patch or "").splitlines():
+        m = re.match(r"^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@", raw)
+        if m:
+            left, right = int(m.group(1)), int(m.group(2))
+        elif raw.startswith("+"):
+            right += 1
+        elif raw.startswith("-"):
+            out.append((left, right)); left += 1
+        elif not raw.startswith("\\"):
+            left += 1; right += 1
+    return out
+
+
 # --------------------------------------------------------------------------- comment stripping
 
 C_STYLE = {".js", ".jsx", ".ts", ".tsx", ".go", ".java", ".c", ".h", ".cpp", ".rs", ".kt", ".scala", ".cs"}

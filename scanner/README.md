@@ -29,6 +29,10 @@ real model calls.
    security principles and the compliance rules. A PR too large for one call (`budget.max_input_tokens_per_call`) is
    split by package. Files on sensitive paths skip triage; spec files and migrations are never sensitive. Anything
    left unscanned because of the token, dollar or time budget is listed as a scan error and fails the gate closed.
+   Before the model calls, the bot assembles the **context** (`context.py`): *verified changes* computed from the diff
+   (dependency change list, Terraform plan from the plan service), the security team's *threat model* for each touched
+   package, and untrusted *background* (PR description, Slack). The first two go to both models; background goes only
+   to the triager. Removed lines are shown to the models as well as added ones.
 4. **Bot** scores, posts one review with inline comments, writes the audit record, and sets the
    `security-scan/gate` commit status.
 
@@ -74,6 +78,9 @@ For `kpis` and `verify` against CI data, check out the state branch first:
 ## What is mocked, and what the demo does not cover
 
 - **AWS**: moto in-process; set `SECSCAN_REAL_AWS=1` to use real boto3 credentials with no code change.
+- **Context sources**: Notion (threat models) and Slack are fixtures under `fixtures/`. The Terraform plan comes from
+  `mocks/spacelift.py`, which returns `terraform show -json`-shaped output by diffing the `.tf` files; it has no state,
+  refresh, variable or module resolution. In production the plan is run by Spacelift, never by the scanner.
 - **Vendor feeds**: dependency advisories come from the public OSV.dev API in place of Socket/Snyk; the base-image
   catalogue is a fixture (`fixtures/base_images.json`) in place of Wiz/Chainguard.
 - **Single account**: the repo has one human user, who is also the whole security team. GitHub does not allow
