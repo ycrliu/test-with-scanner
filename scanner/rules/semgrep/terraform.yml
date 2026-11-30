@@ -1,0 +1,43 @@
+rules:
+  - id: tf-s3-public-acl
+    languages: [hcl]
+    severity: ERROR
+    message: S3 bucket ACL grants public access.
+    metadata: {owasp: "A05:2021 Security Misconfiguration", compliance_rule: INFRA-001, owner: infrastructure}
+    pattern-either:
+      - pattern: acl = "public-read"
+      - pattern: acl = "public-read-write"
+  - id: tf-s3-public-access-block-disabled
+    languages: [hcl]
+    severity: ERROR
+    message: S3 public access block is disabled.
+    metadata: {owasp: "A05:2021 Security Misconfiguration", compliance_rule: INFRA-001, owner: infrastructure}
+    pattern-either:
+      - pattern: block_public_acls = false
+      - pattern: block_public_policy = false
+      - pattern: restrict_public_buckets = false
+  - id: tf-open-ingress
+    languages: [hcl]
+    severity: ERROR
+    message: Security group ingress is open to the internet (0.0.0.0/0).
+    metadata: {owasp: "A05:2021 Security Misconfiguration", compliance_rule: INFRA-001, owner: infrastructure}
+    patterns:
+      - pattern-inside: |
+          ingress {
+            ...
+          }
+      - pattern: cidr_blocks = [..., "0.0.0.0/0", ...]
+  - id: tf-iam-wildcard
+    languages: [hcl]
+    severity: ERROR
+    message: IAM statement allows every action on every resource.
+    metadata: {owasp: "A01:2021 Broken Access Control", compliance_rule: INFRA-002, owner: infrastructure}
+    pattern-either:
+      - pattern: actions = ["*"]
+      - pattern-regex: '"Action"\s*:\s*"\*"'
+  - id: tf-s3-versioning-disabled
+    languages: [hcl]
+    severity: INFO
+    message: Bucket versioning is disabled; accidental deletes and overwrites are unrecoverable.
+    metadata: {owasp: "A05:2021 Security Misconfiguration", owner: infrastructure}
+    pattern: status = "Suspended"

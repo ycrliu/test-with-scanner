@@ -1,0 +1,62 @@
+# Scanner policy. Lives on main; the scanner always runs the copy on main, never the PR's copy.
+
+# --- 0. Scanning bot: path-based routing (first match wins) -----------------
+routes:
+  - route: scanner        # the scanner itself: always needs a security stamp
+    globs: ["scanner/**", ".github/**", "CODEOWNERS"]
+  - route: dependency     # -> reproducible analysis (CVE / image intel)
+    globs: ["package.json", "**/package.json", "yarn.lock", "requirements*.txt", "**/requirements*.txt", "Dockerfile*", "**/Dockerfile*", "vendor/**", "third_party/**"]
+  - route: docs           # auto-approved (secrets scan still runs)
+    globs: ["docs/**", "*.md", "**/*.md", "LICENSE*"]
+  - route: static         # auto-approved
+    globs: ["assets/**", "*.png", "**/*.png", "*.jpg", "**/*.jpg", "*.svg", "**/*.svg", "*.css", "**/*.css"]
+  - route: infra          # -> semgrep + LLM
+    globs: ["infra/**", "*.tf", "**/*.tf"]
+  - route: app            # -> semgrep + LLM
+    globs: ["**"]
+
+# Sensitive paths skip triage and always get the deep scan (Prompt 2).
+sensitive_paths:
+  - "packages/auth/**"
+  - "packages/api-gateway/**"
+  - "packages/security/**"
+  - "packages/sncrypto-node/**"
+  - "infra/**"
+  - "scanner/**"
+  - "**/*Auth*"
+  - "**/*Token*"
+  - "**/*Session*"
+
+# --- Gate ---------------------------------------------------------------------
+security_team: ["ycrliu"]
+# DEMO ONLY: this repo has a single human account, so the PR author is also the
+# security team. In production this is false and sign-off must come from someone else.
+allow_self_signoff: true
+status_context: "security-scan/gate"
+
+# --- 2. Per-PR analysis (LLM) ---------------------------------------------------
+llm:
+  triage_model: claude-sonnet-5-5   # Prompt 1: triage chunks
+  scan_model: claude-opus-5-5       # Prompt 2: scan chunks
+  triage_effort: low
+  scan_effort: high
+  max_parallel: 4
+  # USD per million tokens (input, output, cache write, cache read)
+  prices:
+    claude-opus-5-5:   [4.00, 20.00, 5.00, 0.20]
+    claude-sonnet-5-5: [2.00, 10.00, 2.50, 0.10]
+
+# --- Budget / SLOs --------------------------------------------------------------
+budget:
+  max_seconds: 900      # 15 min hard cap per PR (also the Lambda max timeout)
+  max_usd: 2.00         # target average cost per PR
+  max_chunks: 12        # deep-scan at most this many chunks per PR
+  max_chunk_chars: 60000
+
+# --- 1. Reproducible analysis ---------------------------------------------------
+intel:
+  # Packages the hourly cron keeps warm in the threat-intel bucket, in addition
+  # to everything pinned on main.
+  watchlist:
+    npm: ["axios", "express", "jsonwebtoken", "minimist", "nanoid", "cookie", "lodash"]
+    PyPI: []

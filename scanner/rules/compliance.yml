@@ -1,0 +1,42 @@
+# Compliance rules. One list, two enforcement points:
+#   - semgrep rules reference an id via `metadata.compliance_rule`
+#   - the LLM scanner gets the full list in its system prompt
+# Any breach is Critical. Rules are contributed by subject-matter experts
+# (intake form -> LLM-drafted rule -> security review -> this file).
+rules:
+  - id: SEC-001
+    owner: platform-security
+    title: No hardcoded credentials
+    text: Secrets, API keys, tokens, passwords and private keys must never be committed. They are loaded from the secrets manager or environment at runtime.
+  - id: SEC-002
+    owner: auth-team
+    title: Authentication and authorization on every data endpoint
+    text: Every HTTP/gRPC endpoint that reads or mutates user data (items, files, revisions, sessions, settings, subscriptions) must authenticate the caller and verify the caller owns or is permitted to access the specific resource. Removing or bypassing an existing auth check is a breach.
+  - id: SEC-003
+    owner: auth-team
+    title: No weakening of cryptography or session security
+    text: Do not downgrade hashing/encryption algorithms, disable TLS verification, shorten or skip token/signature verification, or log tokens, passwords, or encryption keys.
+  - id: LEGAL-001
+    owner: legal
+    title: Zero data retention for user content
+    text: Note content is end-to-end encrypted and the server must never log, persist in plaintext, or forward decrypted note content, encryption keys, or file contents. User content may only be sent to LLM/AI providers through approved zero-data-retention endpoints.
+  - id: LEGAL-002
+    owner: legal
+    title: PII minimisation in logs
+    text: Passwords, payment details, and full email + IP combinations must not be written to application logs or analytics events.
+  - id: VENDOR-001
+    owner: legal
+    title: Approved subprocessors only
+    text: "User data may only be transmitted to approved subprocessors: AWS, Stripe, Mixpanel, and the configured SMTP provider. Sending user data to any other third-party host is a breach."
+  - id: INFRA-001
+    owner: infrastructure
+    title: No publicly reachable data stores
+    text: Buckets, databases, caches and queues must not be publicly readable/writable or reachable from 0.0.0.0/0.
+  - id: INFRA-002
+    owner: infrastructure
+    title: Least-privilege IAM
+    text: IAM policies must not grant wildcard actions on wildcard resources, and trust policies must not allow arbitrary principals.
+  - id: SUPPLY-001
+    owner: platform-security
+    title: Approved base images and registries
+    text: Container images must be built from the approved base image catalogue. Dependencies must come from the public npm/PyPI registries or the internal mirror, not from git URLs or tarballs.
