@@ -1,0 +1,3 @@
+# Any change to the scanner, its rules, or CI needs a security-team stamp.
+/scanner/   @ycrliu
+/.github/   @ycrliu

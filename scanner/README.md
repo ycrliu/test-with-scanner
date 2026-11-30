@@ -1,0 +1,80 @@
+# PR security scanner (demo build)
+
+Scans every pull request against this monorepo and gates the merge on the result.
+The production design runs on AWS (two Lambdas, one Fargate task, S3, DynamoDB).
+This build runs the same code with AWS mocked, driven by GitHub Actions, and makes
+real model calls.
+
+## Components
+
+| Design box | Code | Runs as (production) | Runs as (demo) |
+|---|---|---|---|
+| 0. Scanning bot (imperative) | `bot/handler.py` | Lambda behind the GitHub App webhook | `security-scan` workflow → `runtime.py webhook` |
+| 1. Reproducible analysis (imperative) | `reproducible/task.py` | ECS Fargate task; hourly cron + per PR | in-process `run_task` stub; `intel-refresh` workflow hourly |
+| 2. Per-PR analysis (LLM) | `llm/handler.py` | Lambda | in-process `invoke_lambda` stub |
+| Compliance rules | `rules/compliance.yml`, `rules/semgrep/` | repo files, CODEOWNERS-protected | same |
+| Threat-intel bucket | `aws.py` (`intel_get/put`) | S3 | moto S3, persisted to branch `mock-aws-state` under `s3/` |
+| Per-PR scan table | `aws.py` (`audit_*`) | DynamoDB | moto DynamoDB, persisted under `dynamodb/` |
+
+### What happens on a PR
+
+1. **Bot** reads the diff over the API (PR code is never checked out or run) and routes each file by path (`config.yml`):
+   docs / static / comment-only changes are auto-approved; dependency manifests and Dockerfiles go to reproducible
+   analysis; app and infra code goes to Semgrep and the LLM.
+2. **Reproducible analysis** runs the dependency check against the stored intel snapshot, the base-image
+   check, the secrets scan and Semgrep. No model, no GitHub credential.
+3. **LLM analysis**: Prompt 1 (triage, `claude-sonnet-5-5`) picks the chunks worth a deep look and writes its own summary
+   of the change; Prompt 2 (scan, `claude-opus-5-5`) reviews each chunk against general security principles and the
+   compliance rules. Files on sensitive paths skip triage and are always scanned.
+4. **Bot** scores, posts one review with inline comments, writes the audit record, and sets the
+   `security-scan/gate` commit status.
+
+### Scoring and the gate
+
+- CVEs take their CVSS severity. A compliance-rule breach is always Critical, from Semgrep or the LLM.
+- LLM findings are scored `confidence × severity`; low confidence can demote a finding one level, never more,
+  and never drops a Critical.
+- Any Critical sets the gate to `failure`. It turns green when **the PR author has replied on every Critical
+  comment** and **a security-team member has signed off** (approving review, or a `/security-signoff <reason>`
+  comment). A new push re-scans and resets both.
+- A scan that could not complete (model unavailable, Semgrep crash) also needs a sign-off: the gate fails closed.
+
+### Hardening of the scanner itself
+
+- The LLM stage has no tools and one secret (the model key). `aws.get_secret` enforces a per-function allow-list,
+  standing in for IAM; only the bot can read the GitHub token.
+- Comments and docstrings are stripped before any model sees code (`common.strip_comments`), and the scan model
+  never sees the PR description, only the triager's summary of the code.
+- The workflow uses `pull_request_target` and checks out `scanner/` from `main`, so a PR cannot change the scanner
+  that scans it. A PR that touches `scanner/` or `.github/` gets a Critical path-rule finding, and CODEOWNERS
+  requires a security stamp.
+- Audit records are hash-chained and written with a not-exists condition; there is no update path.
+  `python -m scanner.runtime verify` checks every chain.
+
+## Running it
+
+```bash
+python3 -m venv .venv && ./.venv/bin/pip install -r scanner/requirements.txt
+# .env needs ANTHROPIC_API_KEY; the GitHub token comes from `gh auth token`
+./.venv/bin/python -m scanner.runtime scan --repo ycrliu/test-with-scanner --pr 4 --dry-run   # prints what it would post
+./.venv/bin/python -m scanner.runtime cron      # refresh threat intel
+./.venv/bin/python -m scanner.runtime kpis      # duration / cost / verdict KPIs vs SLOs
+./.venv/bin/python -m scanner.runtime verify    # audit hash chains
+```
+
+For `kpis` and `verify` against CI data, check out the state branch first:
+`git worktree add .mockaws origin/mock-aws-state`.
+
+## What is mocked, and what the demo does not cover
+
+- **AWS**: moto in-process; set `SECSCAN_REAL_AWS=1` to use real boto3 credentials with no code change.
+- **Vendor feeds**: dependency advisories come from the public OSV.dev API in place of Socket/Snyk; the base-image
+  catalogue is a fixture (`fixtures/base_images.json`) in place of Wiz/Chainguard.
+- **Single account**: the repo has one human user, so `allow_self_signoff: true` lets the PR author act as the
+  security team. Set it to `false` for real use.
+- **Re-evaluation trigger**: reply and review events run the workflow file from the PR's merge ref (a GitHub Actions
+  limitation), so a PR could in principle edit that file. The production webhook → Lambda path has no such gap; here
+  the path rule and CODEOWNERS cover it.
+- **Not built**: the SME intake form → LLM-drafted rule flow, merge queue integration, transitive dependency
+  resolution (only `package.json` / `requirements.txt` / changed `yarn.lock` entries are checked), dashboards
+  (metrics are emitted as CloudWatch EMF log lines and stored on each scan record).

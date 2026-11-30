@@ -1,0 +1,57 @@
+rules:
+  - id: ts-raw-sql-interpolation
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: SQL built with string interpolation is passed to a raw query. Use bound parameters (`query(sql, [params])`) or the query builder.
+    metadata: {owasp: "A03:2021 Injection", owner: syncing-server-team}
+    pattern-either:
+      - pattern: $DB.query(`...${$X}...`, ...)
+      - pattern: $DB.query("..." + $X, ...)
+      - pattern: $DB.query($A + $X + "...", ...)
+  - id: ts-command-injection
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Shell command built from a non-literal value. Use `execFile` with an argument array.
+    metadata: {owasp: "A03:2021 Injection", owner: platform-security}
+    patterns:
+      - pattern-either:
+          - pattern: exec($CMD, ...)
+          - pattern: execSync($CMD, ...)
+          - pattern: child_process.exec($CMD, ...)
+          - pattern: child_process.execSync($CMD, ...)
+      - pattern-not: exec("...", ...)
+      - pattern-not: execSync("...", ...)
+      - pattern-not: child_process.exec("...", ...)
+      - pattern-not: child_process.execSync("...", ...)
+  - id: ts-eval
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: "`eval` / `new Function` on dynamic input executes arbitrary code."
+    metadata: {owasp: "A03:2021 Injection", owner: platform-security}
+    pattern-either:
+      - pattern: eval($X)
+      - pattern: new Function(..., $X)
+  - id: ts-tls-verification-disabled
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: TLS certificate verification is disabled. Remove the override and trust the proper CA instead.
+    metadata: {owasp: "A02:2021 Cryptographic Failures", compliance_rule: SEC-003, owner: auth-team}
+    pattern: "{..., rejectUnauthorized: false, ...}"
+  - id: ts-http-call-without-timeout
+    languages: [typescript, javascript]
+    severity: WARNING
+    message: Outbound HTTP call without a timeout. A slow upstream can pin request handlers; pass `{ timeout }`.
+    metadata: {owasp: "A04:2021 Insecure Design", owner: platform-security}
+    patterns:
+      - pattern-either:
+          - pattern: axios.get($URL)
+          - pattern: axios.delete($URL)
+          - pattern: axios.post($URL, $BODY)
+          - pattern: axios.put($URL, $BODY)
+          - pattern: axios.patch($URL, $BODY)
+  - id: ts-insecure-random
+    languages: [typescript, javascript]
+    severity: INFO
+    message: "`Math.random()` is not cryptographically secure. Fine for jitter; use `crypto.randomBytes`/`randomUUID` for anything that acts as an identifier or token."
+    metadata: {owasp: "A02:2021 Cryptographic Failures", owner: auth-team}
+    pattern: Math.random()
