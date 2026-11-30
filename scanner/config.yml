@@ -26,12 +26,16 @@ sensitive_paths:
   - "**/*Auth*"
   - "**/*Token*"
   - "**/*Session*"
+# Never sensitive, whatever directory they are in: these go through triage like any other file.
+not_sensitive_paths:
+  - "**/*.spec.ts"
+  - "**/*.test.ts"
+  - "**/migrations/**"
 
 # --- Gate ---------------------------------------------------------------------
-security_team: ["ycrliu"]
-# DEMO ONLY: this repo has a single human account, so the PR author is also the
-# security team. In production this is false and sign-off must come from someone else.
-allow_self_signoff: true
+# Sign-off is an approving review from one of these GitHub logins. GitHub does not
+# allow approving your own PR, so the stamp always comes from someone other than the author.
+security_team: ["ycrliu", "rl59149"]
 status_context: "security-scan/gate"
 
 # --- 2. Per-PR analysis (LLM) ---------------------------------------------------
@@ -50,8 +54,19 @@ llm:
 budget:
   max_seconds: 900      # 15 min hard cap per PR (also the Lambda max timeout)
   max_usd: 2.00         # target average cost per PR
-  max_chunks: 12        # deep-scan at most this many chunks per PR
-  max_chunk_chars: 60000
+  max_chunk_chars: 60000            # a single changed file larger than this is not LLM-scanned
+  max_input_tokens_per_call: 150000 # the whole PR goes in one scan call when it fits under this
+  context_max_tokens: 60000         # of which at most this much is unchanged context (wiring files)
+
+# Unchanged files sent along as read-only context so the model can see how changed
+# code is wired (routes, middleware, dependency injection). Paths are relative to
+# the root of each package a PR touches.
+context:
+  package_root: "packages/*"
+  wiring_files:
+    - "src/Bootstrap/Container.ts"
+    - "src/Bootstrap/Types.ts"
+    - "src/Bootstrap/Service.ts"
 
 # --- 1. Reproducible analysis ---------------------------------------------------
 intel:

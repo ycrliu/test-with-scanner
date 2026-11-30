@@ -40,7 +40,18 @@ def route_for(path: str) -> str:
 
 
 def is_sensitive(path: str) -> bool:
+    if glob_match(path, config().get("not_sensitive_paths", [])):
+        return False
     return glob_match(path, config()["sensitive_paths"])
+
+
+def package_of(path: str) -> str:
+    """Package root a path belongs to ("packages/auth"), or its top-level directory."""
+    parts = path.split("/")
+    depth = len(config()["context"]["package_root"].split("/"))
+    if len(parts) > depth and fnmatch.fnmatchcase("/".join(parts[:depth]), config()["context"]["package_root"]):
+        return "/".join(parts[:depth])
+    return parts[0] if len(parts) > 1 else "."
 
 
 # --------------------------------------------------------------------------- findings

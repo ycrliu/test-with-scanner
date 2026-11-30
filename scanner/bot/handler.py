@@ -6,7 +6,7 @@ file by path, calls the two analysis stages, posts the results, and owns the
 merge gate.
 
   pull request opened / pushed  -> scan()   route, analyse, comment, set gate
-  review / comment / sign-off   -> gate()   re-evaluate the gate for the head commit
+  review reply / approval       -> gate()   re-evaluate the gate for the head commit
 """
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ import re
 import time
 
 from scanner import aws
-from scanner.common import (Finding, code_fingerprint, config, is_code, is_sensitive, parse_patch, route_for,
-                            strip_comments)
+from scanner.common import (Finding, code_fingerprint, config, is_code, is_sensitive, package_of, parse_patch,
+                            route_for, strip_comments)
 from scanner.github import GitHub
 
 GATE_MARKER = "<!-- secscan:gate -->"
@@ -39,9 +39,6 @@ def handler(event: dict, _ctx) -> dict:
             return scan(gh, payload["pull_request"]["number"])
     elif name in ("pull_request_review", "pull_request_review_comment"):
         return gate(gh, payload["pull_request"]["number"])
-    elif name == "issue_comment":
-        if payload["issue"].get("pull_request") and payload["comment"]["body"].strip().startswith("/security"):
-            return gate(gh, payload["issue"]["number"])
     return {"ignored": f"{name}/{payload.get('action')}"}
 
 
@@ -126,10 +123,12 @@ def scan(gh: GitHub, n: int) -> dict:
 
     # ---- 2. per-PR LLM analysis (Lambda): only stripped code crosses this boundary
     chunks = []
+    wiring = {f"{package_of(e['path'])}/{w}" for e in text_entries if e["handling"] == "semgrep + LLM"
+              for w in cfg["context"]["wiring_files"]}
     for e in text_entries:
         if e["handling"] != "semgrep + LLM":
             continue
-        chunk, problem = _chunk(e, cfg["budget"]["max_chunk_chars"])
+        chunk, problem = _chunk(e, cfg["budget"]["max_chunk_chars"], full=e["path"] in wiring)
         if problem:
             errors.append(f"{e['path']}: {problem}")
         elif chunk:
@@ -139,9 +138,18 @@ def scan(gh: GitHub, n: int) -> dict:
     llm = {"findings": [], "errors": [], "notes": [], "routing": [], "usage": {"usd": 0.0, "calls": 0}, "change_summary": ""}
     if chunks:
         t = time.time()
+        # Unchanged wiring files of every touched package, as read-only context.
+        context_files = []
+        for path in sorted(wiring - set(by_path)):
+            text = gh.content(path, head)
+            if text:
+                lines = strip_comments(path, text).splitlines()
+                context_files.append({"path": path, "package": package_of(path),
+                                      "numbered": "\n".join(f" {i:>5}| {l}" for i, l in enumerate(lines, 1) if l.strip())})
         try:
             llm = aws.invoke_lambda("per-pr-analysis", {
                 "pr": {"title": pr["title"], "body": pr.get("body") or ""}, "chunks": chunks,
+                "context_files": context_files,
                 "already_reported": [{"path": f.path, "line": f.line, "title": f.title} for f in findings],
                 "deadline": t0 + cfg["budget"]["max_seconds"] - 60})
         except Exception as ex:
@@ -173,24 +181,66 @@ def scan(gh: GitHub, n: int) -> dict:
 
     metrics = {"duration_s": round(time.time() - t0, 1), **timings, "llm_usd": llm["usage"].get("usd", 0.0),
                "llm_calls": llm["usage"].get("calls", 0), "files": len(entries),
-               "llm_chunks_scanned": sum(1 for r in llm["routing"] if r["decision"] == "deep scan"),
+               "llm_files_scanned": sum(1 for r in llm["routing"] if r["decision"] == "deep scan"),
+               "llm_scan_calls": llm["usage"].get("scan_calls", 0),
                **{f"findings_{s}": sum(1 for d in placed if d["severity"] == s) for s in ORDER}}
 
-    # ---- post one review
-    body = _summary(verdict, placed, entries, errors, notes, metrics, llm, head)
-    inline = [{"path": d["path"], "line": d["line"], "side": "RIGHT", "body": _comment(d)} for d in placed if d["inline"]]
-    try:
-        review = gh.create_review(n, head, body, inline)
-    except RuntimeError as ex:
-        print(f"[bot] inline review rejected ({ex}); reposting findings in the summary")
-        for d in placed:
-            d["inline"] = False
-        review = gh.create_review(n, head, _summary(verdict, placed, entries, errors, notes, metrics, llm, head), [])
-    posted = {m.group(1): c for c in gh.review_comments_of(n, review["id"])
-              if (m := re.search(r"secscan:fid=(\w+)", c["body"]))}
+    # ---- carry over threads from earlier scans of this PR. A finding that is still
+    # there keeps its existing comment (and any replies on it); only new findings get
+    # a new comment, and the one summary review is edited in place.
+    prior = [r["body"] for r in aws.audit_records(_pk(gh, n)) if r["type"] == "SCAN"]
+    live = {c["id"] for c in gh.review_comments(n)} if prior else set()
+    known = {}
+    for s in prior:  # later scans win
+        for f in s["findings"]:
+            if f.get("comment_id") in live:
+                for k in _match_keys(f):
+                    known[k] = f
+    claimed = set()
     for d in placed:
-        c = posted.get(d["id"])
-        d["comment_id"], d["comment_url"] = (c["id"], c["html_url"]) if c else (None, None)
+        lines = (by_path.get(d["path"], {}).get("head") or "").splitlines()
+        d["anchor"] = lines[d["line"] - 1].strip() if 0 < d["line"] <= len(lines) else ""
+        d["comment_id"] = d["comment_url"] = None
+    for strict in (True, False):  # exact matches first, then same rule in the same file
+        for d in placed:
+            if d["comment_id"]:
+                continue
+            prev = next((known[k] for k in _match_keys(d, strict) if k in known and known[k]["comment_id"] not in claimed), None)
+            if prev:
+                d["comment_id"], d["comment_url"] = prev["comment_id"], prev["comment_url"]
+                claimed.add(prev["comment_id"])
+    fresh = [d for d in placed if d["inline"] and not d["comment_id"]]
+    gone = [f for f in (prior[-1]["findings"] if prior else []) if f.get("comment_id") in live and f["comment_id"] not in claimed]
+
+    def post(body_text: str, findings_to_post: list) -> dict:
+        comments = [{"path": d["path"], "line": d["line"], "side": "RIGHT", "body": _comment(d)} for d in findings_to_post]
+        try:
+            return gh.create_review(n, head, body_text, comments)
+        except RuntimeError as ex:
+            print(f"[bot] inline review rejected ({ex}); listing those findings in the summary instead")
+            for d in findings_to_post:
+                d["inline"] = False
+            return None
+
+    summary_id = (prior[-1].get("summary_review_id") or prior[0]["review_id"]) if prior else None
+    summary_url = (prior[-1].get("summary_review_url") or prior[0].get("review_url")) if prior else None
+    review = None
+    if summary_id and fresh:
+        review = post(f"{len(fresh)} new finding{'s' if len(fresh) != 1 else ''} on `{head[:7]}`. The scan summary above has been updated.", fresh)
+    body = _summary(verdict, placed, entries, errors, notes, metrics, llm, head)
+    if summary_id:
+        gh.update_review(n, summary_id, body)
+    else:
+        review = post(body, fresh) or gh.create_review(n, head, _summary(verdict, placed, entries, errors, notes, metrics, llm, head), [])
+        summary_id, summary_url = review["id"], review.get("html_url")
+    if review:
+        posted = {m.group(1): c for c in gh.review_comments_of(n, review["id"])
+                  if (m := re.search(r"secscan:fid=(\w+)", c["body"]))}
+        for d in fresh:
+            c = posted.get(d["id"])
+            d["comment_id"], d["comment_url"] = (c["id"], c["html_url"]) if c else (None, None)
+    for f in gone:
+        gh.reply_to_review_comment(n, f["comment_id"], f"✅ Not reported by the latest scan (`{head[:7]}`).")
 
     if gh.dry_run:
         print(f"\n[dry-run] verdict={verdict} metrics={metrics}")
@@ -199,7 +249,8 @@ def scan(gh: GitHub, n: int) -> dict:
         "pr": n, "repo": gh.repo, "head_sha": head, "base_sha": base, "author": author, "scanned_at": aws.now_iso(),
         "verdict": verdict, "findings": [{k: v for k, v in d.items() if k not in ("detail",)} for d in placed],
         "routing": [{"path": e["path"], "route": e["route"], "handling": e["handling"]} for e in entries],
-        "errors": errors, "metrics": metrics, "review_id": review["id"], "review_url": review.get("html_url"),
+        "errors": errors, "metrics": metrics, "review_id": summary_id, "review_url": summary_url,
+        "summary_review_id": summary_id, "summary_review_url": summary_url,
         "models": llm["usage"].get("models"), "scanner_ref": os.environ.get("GITHUB_SHA", "local")})
     print(json.dumps({"_aws": {"CloudWatchMetrics": [{"Namespace": "SecScan"}]}, "verdict": verdict, "pr": n, **metrics}))
     _step_summary(f"### Security scan: PR #{n} → `{verdict}`\n\n```json\n{json.dumps(metrics, indent=1)}\n```\n")
@@ -208,14 +259,28 @@ def scan(gh: GitHub, n: int) -> dict:
     return {"verdict": verdict, "metrics": metrics, "audit": record["sk"]}
 
 
-def _chunk(e: dict, max_chars: int):
-    """Stripped, line-numbered view of one changed file for the LLM stage."""
+def _match_keys(f: dict, strict: bool = True) -> list[tuple]:
+    """Keys under which a finding is recognised as the same one across scans. LLM
+    findings are reworded on every run, so identity is the place, not the title."""
+    if not strict:
+        # Looser match for a finding that moved within its file. Never for free-form LLM
+        # findings: an unrelated new issue must not inherit an old thread and its replies.
+        return [] if f["rule_id"] == "llm-review" else [("rule", f["source"], f["rule_id"], f["path"])]
+    keys = [("id", f["id"]), ("line", f["source"], f["rule_id"], f["path"], f["line"])]
+    if f.get("anchor"):
+        keys.insert(1, ("anchor", f["source"], f["rule_id"], f["path"], f["anchor"]))
+    return keys
+
+
+def _chunk(e: dict, max_chars: int, full: bool = False):
+    """Stripped, line-numbered view of one changed file for the LLM stage. Long files
+    are cut to the regions around each change unless `full` (wiring files)."""
     stripped = strip_comments(e["path"], e["head"]).splitlines()
     added = [i for i in e["added"] if i <= len(stripped) and stripped[i - 1].strip()]
     if not added:
         return None, None
     added_set = set(added)
-    if len(stripped) <= 400:
+    if full or len(stripped) <= 400:
         show = list(range(1, len(stripped) + 1))
     else:
         show = sorted({j for i in added for j in range(max(1, i - 40), min(len(stripped), i + 40) + 1)})
@@ -226,14 +291,17 @@ def _chunk(e: dict, max_chars: int):
         out.append(f"{'+' if i in added_set else ' '}{i:>5}| {stripped[i - 1]}")
         prev = i
     numbered = "\n".join(out)
+    if full and len(numbered) > max_chars:
+        return _chunk(e, max_chars)  # too long to show whole: fall back to the changed regions
     if len(numbered) > max_chars:
-        return None, f"change is too large for one LLM chunk ({len(numbered)} chars); not LLM-scanned"
+        return None, f"change is too large to send to the LLM ({len(numbered)} chars); not LLM-scanned"
     added_only = "\n".join(f"+{i:>5}| {stripped[i - 1]}" for i in added)
     sensitive = is_sensitive(e["path"])
     if len(added_only) > 8000:
         added_only = added_only[:8000] + "\n(more added lines not shown)"
         sensitive = True  # the triager only saw part of it, so don't let it triage this out
     return {"id": f"c{abs(hash(e['path'])) % 10**8}", "path": e["path"], "route": e["route"], "sensitive": sensitive,
+            "package": package_of(e["path"]),
             "numbered": numbered, "added_only": added_only}, None
 
 
@@ -255,7 +323,7 @@ def _comment(d: dict) -> str:
         out += ["", f"**Fix:** {d['remediation']}"]
     if d["severity"] == "critical":
         why = "Compliance-rule breaches are always Critical. " if d.get("compliance_rule") else ""
-        out += ["", f"> ⛔ **Blocks merge.** {why}The PR author must reply to this comment (fix, or explain why it is a false positive / accepted risk), and the security team must sign off."]
+        out += ["", f"> ⛔ **Blocks merge.** {why}The PR author must reply to this comment (fix, or explain why it is a false positive / accepted risk), and a security-team member must approve the PR."]
     return "\n".join(out)
 
 
@@ -266,8 +334,8 @@ def _summary(verdict, placed, entries, errors, notes, metrics, llm, head) -> str
         "auto-approved": "## ✅ Security scan: LGTM (auto-approved)\nOnly docs, static assets or comments changed; no analysis needed beyond the secrets scan.",
         "lgtm": "## ✅ Security scan: LGTM\nNo security findings. Nothing blocks this PR.",
         "comments": f"## 🟡 Security scan: {len(placed)} non-blocking finding{'s' if len(placed) != 1 else ''}\n{count_text}. None are Critical, so nothing blocks this PR; please read the inline comments.",
-        "blocked": f"## ⛔ Security scan: blocked\n{count_text}. Critical findings block the merge until the author replies to each one **and** the security team signs off.",
-        "incomplete": "## ⚠️ Security scan: incomplete\nPart of the scan failed, so this PR needs a manual security-team sign-off.",
+        "blocked": f"## ⛔ Security scan: blocked\n{count_text}. Critical findings block the merge until the author replies to each one **and** a security-team member approves the PR.",
+        "incomplete": "## ⚠️ Security scan: incomplete\nPart of the scan failed, so this PR needs a security-team approval.",
     }[verdict]
     out = [head_line, ""]
     loose = [d for d in placed if not d["inline"]]
@@ -327,29 +395,27 @@ def gate(gh: GitHub, n: int, pr: dict | None = None) -> dict:
     # --- security-team sign-off, on this head commit, after this scan
     team = set(cfg["security_team"])
     signoff, rejected = None, []
-    candidates = [(r["user"]["login"], r.get("submitted_at") or "", r["html_url"], "approving review")
+    # The only sign-off is an approving review ("stamp") from a security-team member.
+    # GitHub itself does not let anyone approve their own PR.
+    candidates = [(r["user"]["login"], r.get("submitted_at") or "", r["html_url"])
                   for r in gh.reviews(n) if r["state"] == "APPROVED" and r["commit_id"] == head]
-    candidates += [(c["user"]["login"], c["created_at"], c["html_url"], "`/security-signoff`")
-                   for c in gh.issue_comments(n) if c["body"].strip().startswith("/security-signoff")]
-    for login, when, link, how in sorted(candidates, key=lambda x: x[1]):
+    for login, when, link in sorted(candidates, key=lambda x: x[1]):
         if when < s["scanned_at"]:
             continue  # predates the scan of this commit
         if login not in team:
-            rejected.append(f"@{login} is not on the security team")
-        elif login == author and not cfg["allow_self_signoff"]:
-            rejected.append(f"@{login} cannot sign off on their own PR")
+            rejected.append(f"@{login} approved but is not on the security team")
         else:
-            signoff = {"by": login, "at": when, "url": link, "how": how}
+            signoff = {"by": login, "at": when, "url": link}
 
     passed = len(replied) == len(need_reply) and signoff is not None
     if passed:
-        desc = f"Passed: {len(crit)} critical acknowledged by author, signed off by @{signoff['by']}"
+        desc = f"Passed: {len(crit)} critical acknowledged by author, approved by @{signoff['by']}"
     else:
         todo = []
         if len(replied) < len(need_reply):
             todo.append(f"author reply on {len(need_reply) - len(replied)} of {len(need_reply)} critical finding(s)")
         if not signoff:
-            todo.append("security-team sign-off")
+            todo.append("security-team approval")
         desc = "Blocked: needs " + " + ".join(todo)
     gh.set_status(head, "success" if passed else "failure", desc, ctx, url)
 
@@ -364,14 +430,12 @@ def gate(gh: GitHub, n: int, pr: dict | None = None) -> dict:
         if not f.get("comment_id"):
             lines.append(f"- [ ] {f['title']} (`{f['path']}`): no inline thread; covered by the security sign-off")
     if signoff:
-        lines.append(f"- [x] Security-team sign-off: [@{signoff['by']} via {signoff['how']}]({signoff['url']})")
+        lines.append(f"- [x] Security-team stamp: [approved by @{signoff['by']}]({signoff['url']})")
     else:
-        lines.append("- [ ] Security-team sign-off: a member of " + ", ".join(f"@{t}" for t in sorted(team))
-                     + " approves the PR or comments `/security-signoff <reason>`")
+        lines.append("- [ ] Security-team stamp: an approving review from " + " or ".join(f"@{t}" for t in sorted(team))
+                     + " (someone other than the PR author)")
     lines += [f"- ⚠️ Ignored: {r}" for r in rejected]
-    if cfg["allow_self_signoff"] and signoff and signoff["by"] == author:
-        lines += ["", "<sub>Demo configuration: `allow_self_signoff` is on, so the author could sign off on their own PR. Off in production.</sub>"]
-    lines += ["", "<sub>A new push re-runs the scan and resets this checklist.</sub>"]
+    lines += ["", "<sub>A new push re-runs the scan. Replies on findings that are still present carry over; the approval must be on the latest commit.</sub>"]
     body = "\n".join(lines)
 
     gates = [r["body"] for r in records if r["type"] == "GATE"]

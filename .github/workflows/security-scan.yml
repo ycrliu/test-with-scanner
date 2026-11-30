@@ -11,8 +11,6 @@ on:
     types: [submitted]
   pull_request_review_comment:
     types: [created]
-  issue_comment:
-    types: [created]
 
 permissions:
   contents: write        # push mock AWS state
@@ -21,14 +19,11 @@ permissions:
   statuses: write        # the merge gate
 
 concurrency:
-  group: secscan-${{ github.event_name == 'pull_request_target' && 'scan' || 'gate' }}-${{ github.event.pull_request.number || github.event.issue.number }}
+  group: secscan-${{ github.event_name == 'pull_request_target' && 'scan' || 'gate' }}-${{ github.event.pull_request.number }}
   cancel-in-progress: ${{ github.event_name == 'pull_request_target' }}
 
 jobs:
   bot:
-    if: >-
-      github.event_name != 'issue_comment' ||
-      (github.event.issue.pull_request && startsWith(github.event.comment.body, '/security'))
     runs-on: ubuntu-latest
     timeout-minutes: 15            # same hard cap as the Lambda
     steps:
@@ -62,7 +57,7 @@ jobs:
           git config user.email "mock-aws@users.noreply.github.com"
           git add -A
           git diff --cached --quiet && exit 0
-          git commit -qm "state: ${{ github.event_name }} PR #${{ github.event.pull_request.number || github.event.issue.number }} (run ${{ github.run_id }})"
+          git commit -qm "state: ${{ github.event_name }} PR #${{ github.event.pull_request.number }} (run ${{ github.run_id }})"
           for i in 1 2 3 4 5 6; do
             git push -q origin HEAD:mock-aws-state && exit 0
             git pull -q --rebase -X theirs origin mock-aws-state

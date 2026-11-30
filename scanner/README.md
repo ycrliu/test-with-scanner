@@ -23,9 +23,12 @@ real model calls.
    analysis; app and infra code goes to Semgrep and the LLM.
 2. **Reproducible analysis** runs the dependency check against the stored intel snapshot, the base-image
    check, the secrets scan and Semgrep. No model, no GitHub credential.
-3. **LLM analysis**: Prompt 1 (triage, `claude-sonnet-5-5`) picks the chunks worth a deep look and writes its own summary
-   of the change; Prompt 2 (scan, `claude-opus-5-5`) reviews each chunk against general security principles and the
-   compliance rules. Files on sensitive paths skip triage and are always scanned.
+3. **LLM analysis**: Prompt 1 (triage, `claude-sonnet-5-5`) picks the files worth a deep look and writes its own summary
+   of the change. Prompt 2 (scan, `claude-opus-5-5`) reviews all selected files in **one call**, together with the
+   unchanged wiring files of each touched package (`context.wiring_files`) as read-only context, against general
+   security principles and the compliance rules. A PR too large for one call (`budget.max_input_tokens_per_call`) is
+   split by package. Files on sensitive paths skip triage; spec files and migrations are never sensitive. Anything
+   left unscanned because of the token, dollar or time budget is listed as a scan error and fails the gate closed.
 4. **Bot** scores, posts one review with inline comments, writes the audit record, and sets the
    `security-scan/gate` commit status.
 
@@ -35,8 +38,10 @@ real model calls.
 - LLM findings are scored `confidence × severity`; low confidence can demote a finding one level, never more,
   and never drops a Critical.
 - Any Critical sets the gate to `failure`. It turns green when **the PR author has replied on every Critical
-  comment** and **a security-team member has signed off** (approving review, or a `/security-signoff <reason>`
-  comment). A new push re-scans and resets both.
+  comment** and **a security-team member has approved the PR** (an approving review on the current commit).
+  A new push re-scans. A finding that is still present keeps its existing comment thread, so replies already
+  given still count; only new findings get new comments, and threads whose finding is gone are marked as such.
+  The approval has to be on the new commit.
 - A scan that could not complete (model unavailable, Semgrep crash) also needs a sign-off: the gate fails closed.
 
 ### Hardening of the scanner itself
@@ -70,8 +75,8 @@ For `kpis` and `verify` against CI data, check out the state branch first:
 - **AWS**: moto in-process; set `SECSCAN_REAL_AWS=1` to use real boto3 credentials with no code change.
 - **Vendor feeds**: dependency advisories come from the public OSV.dev API in place of Socket/Snyk; the base-image
   catalogue is a fixture (`fixtures/base_images.json`) in place of Wiz/Chainguard.
-- **Single account**: the repo has one human user, so `allow_self_signoff: true` lets the PR author act as the
-  security team. Set it to `false` for real use.
+- **Single account**: the repo has one human user, who is also the whole security team. GitHub does not allow
+  approving your own PR, so a blocked PR opened by that user needs a second account on `security_team` to stamp it.
 - **Re-evaluation trigger**: reply and review events run the workflow file from the PR's merge ref (a GitHub Actions
   limitation), so a PR could in principle edit that file. The production webhook → Lambda path has no such gap; here
   the path rule and CODEOWNERS cover it.
