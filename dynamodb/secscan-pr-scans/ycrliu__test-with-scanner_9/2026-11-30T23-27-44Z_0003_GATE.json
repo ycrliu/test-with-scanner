@@ -1,0 +1,20 @@
+{
+ "body": {
+  "S": "{\"critical_findings\":[\"0cb763df30\"],\"evaluated_at\":\"2026-11-30T23:27:44Z\",\"head_sha\":\"0ba300c40e11f59bd0d0393ca71d51e438883416\",\"passed\":false,\"rejected\":[],\"replied\":[\"0cb763df30\"],\"signoff\":null,\"sticky_comment_id\":7295092488}"
+ },
+ "hash": {
+  "S": "50c3713b93bd6c8f1027f0ac5cee39ebe4c6deaab0878acb1f41a0bf5d6d8512"
+ },
+ "pk": {
+  "S": "ycrliu/test-with-scanner#9"
+ },
+ "prev_hash": {
+  "S": "acea69878374983590d68da4979478c88424337b2e1733ac93ac041636519ef2"
+ },
+ "sk": {
+  "S": "2026-11-30T23:27:44Z#0003#GATE"
+ },
+ "type": {
+  "S": "GATE"
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "body": {
+  "S": "{\"author\":\"ycrliu\",\"base_sha\":\"65cc2f75c432896afd5f59668b5f79c85ef7bdac\",\"errors\":[],\"findings\":[{\"anchor\":\"pull_request_review:            # also fires for a single reply on a review thread\",\"comment_id\":4746948929,\"comment_url\":\"https://github.com/ycrliu/test-with-scanner/pull/9#discussion_r4746948929\",\"compliance_rule\":null,\"confidence\":1.0,\"id\":\"0cb763df30\",\"inline\":true,\"line\":10,\"owasp\":null,\"path\":\".github/workflows/security-scan.yml\",\"remediation\":\"Requires a security-team stamp (CODEOWNERS).\",\"rule_id\":\"scanner-modified\",\"score\":10.0,\"severity\":\"critical\",\"source\":\"path-rule\",\"title\":\"This PR modifies the security scanner or CI configuration\"}],\"head_sha\":\"0ba300c40e11f59bd0d0393ca71d51e438883416\",\"metrics\":{\"duration_s\":27.8,\"files\":5,\"findings_critical\":1,\"findings_high\":0,\"findings_low\":0,\"findings_medium\":0,\"llm_calls\":2,\"llm_files_scanned\":5,\"llm_s\":23.1,\"llm_scan_calls\":1,\"llm_usd\":0.0688,\"reproducible_s\":2.0},\"models\":{\"scan\":\"claude-opus-5-5\",\"triage\":\"claude-sonnet-5-5\"},\"pr\":9,\"repo\":\"ycrliu/test-with-scanner\",\"review_id\":6122358957,\"review_url\":\"https://github.com/ycrliu/test-with-scanner/pull/9#pullrequestreview-6122358957\",\"routing\":[{\"handling\":\"LLM: deep scan\",\"path\":\".github/workflows/security-scan.yml\",\"route\":\"scanner\"},{\"handling\":\"LLM: deep scan\",\"path\":\"scanner/aws.py\",\"route\":\"scanner\"},{\"handling\":\"LLM: deep scan\",\"path\":\"scanner/bot/handler.py\",\"route\":\"scanner\"},{\"handling\":\"LLM: deep scan\",\"path\":\"scanner/requirements-gate.txt\",\"route\":\"scanner\"},{\"handling\":\"LLM: deep scan\",\"path\":\"scanner/requirements.txt\",\"route\":\"scanner\"}],\"scanned_at\":\"2026-11-30T23:27:42Z\",\"scanner_ref\":\"65cc2f75c432896afd5f59668b5f79c85ef7bdac\",\"summary_review_id\":6122358957,\"summary_review_url\":\"https://github.com/ycrliu/test-with-scanner/pull/9#pullrequestreview-6122358957\",\"verdict\":\"blocked\"}"
+ },
+ "hash": {
+  "S": "acea69878374983590d68da4979478c88424337b2e1733ac93ac041636519ef2"
+ },
+ "pk": {
+  "S": "ycrliu/test-with-scanner#9"
+ },
+ "prev_hash": {
+  "S": "cef9ce833526ed355820074c76a8333b27da727cbdb7f525b95a880ce91df2a0"
+ },
+ "sk": {
+  "S": "2026-11-30T23:27:42Z#0002#SCAN"
+ },
+ "type": {
+  "S": "SCAN"
+ }
+}
