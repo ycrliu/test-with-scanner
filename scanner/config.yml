@@ -35,7 +35,7 @@ not_sensitive_paths:
 # --- Gate ---------------------------------------------------------------------
 # Sign-off is an approving review from one of these GitHub logins. GitHub does not
 # allow approving your own PR, so the stamp always comes from someone other than the author.
-security_team: ["ycrliu"]
+security_team: ["ycrliu", "rl59149"]
 status_context: "security-scan/gate"
 
 # --- 2. Per-PR analysis (LLM) ---------------------------------------------------
