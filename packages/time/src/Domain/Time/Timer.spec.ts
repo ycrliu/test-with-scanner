@@ -34,6 +34,13 @@ describe('Timer', () => {
     expect(+dateNDaysAhead - +date >= 4 * 24 * 3600).toBeTruthy()
   })
 
+  it('should return a utc date n minutes ahead', () => {
+    const date = createTimer().getUTCDate()
+    const dateNMinutesAhead = createTimer().getUTCDateNMinutesAhead(15)
+
+    expect(+dateNMinutesAhead - +date >= 15 * 60 * 1000).toBeTruthy()
+  })
+
   it('should calculate days difference between now and a given date', () => {
     const dateNDaysAgo = createTimer().getUTCDateNDaysAgo(3)
 
