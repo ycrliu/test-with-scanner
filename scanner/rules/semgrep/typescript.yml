@@ -34,7 +34,7 @@ rules:
   - id: ts-tls-verification-disabled
     languages: [typescript, javascript]
     severity: ERROR
-    message: TLS certificate verification is disabled.
+    message: TLS certificate verification is disabled. Remove the override and trust the proper CA instead.
     metadata: {owasp: "A02:2021 Cryptographic Failures", compliance_rule: SEC-003, owner: auth-team}
     pattern: "{..., rejectUnauthorized: false, ...}"
   - id: ts-http-call-without-timeout

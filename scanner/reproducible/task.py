@@ -358,8 +358,11 @@ def scan_semgrep(files: list[dict]) -> list[Finding]:
         rule = r["check_id"].split(".")[-1]
         compliance = meta.get("compliance_rule")
         sev = "critical" if compliance else {"ERROR": "high", "WARNING": "medium", "INFO": "low"}.get(r["extra"]["severity"], "medium")
+        title, _, rest = r["extra"]["message"].partition(". ")
+        owner = meta.get("owner", "security")
         findings.append(Finding(
             source="semgrep", rule_id=rule, severity=sev, path=r["path"], line=min(lines & set(f["added"])),
-            title=r["extra"]["message"].split(". ")[0].rstrip("."), detail=r["extra"]["message"],
-            remediation=f"Rule owner: `{meta.get('owner', 'security')}`.", compliance_rule=compliance, owasp=meta.get("owasp")))
+            title=title.rstrip("."), remediation=rest.strip(),
+            detail=f"Matched `{f['head'].splitlines()[r['start']['line'] - 1].strip()[:140]}`. Rule contributed and owned by `{owner}`.",
+            compliance_rule=compliance, owasp=meta.get("owasp")))
     return findings

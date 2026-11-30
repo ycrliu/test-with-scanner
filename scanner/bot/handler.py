@@ -192,6 +192,9 @@ def scan(gh: GitHub, n: int) -> dict:
         c = posted.get(d["id"])
         d["comment_id"], d["comment_url"] = (c["id"], c["html_url"]) if c else (None, None)
 
+    if gh.dry_run:
+        print(f"\n[dry-run] verdict={verdict} metrics={metrics}")
+        return {"verdict": verdict, "metrics": metrics, "findings": placed}
     record = aws.audit_append(_pk(gh, n), "SCAN", {
         "pr": n, "repo": gh.repo, "head_sha": head, "base_sha": base, "author": author, "scanned_at": aws.now_iso(),
         "verdict": verdict, "findings": [{k: v for k, v in d.items() if k not in ("detail",)} for d in placed],
@@ -201,9 +204,6 @@ def scan(gh: GitHub, n: int) -> dict:
     print(json.dumps({"_aws": {"CloudWatchMetrics": [{"Namespace": "SecScan"}]}, "verdict": verdict, "pr": n, **metrics}))
     _step_summary(f"### Security scan: PR #{n} → `{verdict}`\n\n```json\n{json.dumps(metrics, indent=1)}\n```\n")
 
-    if gh.dry_run:
-        print(f"\n[dry-run] verdict={verdict} metrics={metrics}")
-        return {"verdict": verdict, "metrics": metrics, "findings": placed}
     gate(gh, n, pr=pr)
     return {"verdict": verdict, "metrics": metrics, "audit": record["sk"]}
 
