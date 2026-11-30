@@ -1,0 +1,20 @@
+{
+ "body": {
+  "S": "{\"critical_findings\":[\"a3c7f1cef3\"],\"evaluated_at\":\"2026-11-30T23:20:06Z\",\"head_sha\":\"a5a7889f020953a487380f1f863d3f18636d3331\",\"passed\":true,\"rejected\":[],\"replied\":[\"a3c7f1cef3\"],\"signoff\":{\"at\":\"2026-11-30T23:19:38Z\",\"by\":\"ycrliu\",\"how\":\"`/security-signoff`\",\"url\":\"https://github.com/ycrliu/test-with-scanner/pull/8#issuecomment-7294985119\"},\"sticky_comment_id\":7294692693}"
+ },
+ "hash": {
+  "S": "49618e5236dcb47d2d7a367d3ed0836dfacf102e0d5aa1739c3770c073463f37"
+ },
+ "pk": {
+  "S": "ycrliu/test-with-scanner#8"
+ },
+ "prev_hash": {
+  "S": "47f6e04f2ae1bc580ea3fb6666be111f714dc302d75330d91abbd9cd86bfd162"
+ },
+ "sk": {
+  "S": "2026-11-30T23:20:07Z#0010#GATE"
+ },
+ "type": {
+  "S": "GATE"
+ }
+}
