@@ -185,21 +185,62 @@ def scan(gh: GitHub, n: int) -> dict:
                "llm_scan_calls": llm["usage"].get("scan_calls", 0),
                **{f"findings_{s}": sum(1 for d in placed if d["severity"] == s) for s in ORDER}}
 
-    # ---- post one review
-    body = _summary(verdict, placed, entries, errors, notes, metrics, llm, head)
-    inline = [{"path": d["path"], "line": d["line"], "side": "RIGHT", "body": _comment(d)} for d in placed if d["inline"]]
-    try:
-        review = gh.create_review(n, head, body, inline)
-    except RuntimeError as ex:
-        print(f"[bot] inline review rejected ({ex}); reposting findings in the summary")
-        for d in placed:
-            d["inline"] = False
-        review = gh.create_review(n, head, _summary(verdict, placed, entries, errors, notes, metrics, llm, head), [])
-    posted = {m.group(1): c for c in gh.review_comments_of(n, review["id"])
-              if (m := re.search(r"secscan:fid=(\w+)", c["body"]))}
+    # ---- carry over threads from earlier scans of this PR. A finding that is still
+    # there keeps its existing comment (and any replies on it); only new findings get
+    # a new comment, and the one summary review is edited in place.
+    prior = [r["body"] for r in aws.audit_records(_pk(gh, n)) if r["type"] == "SCAN"]
+    live = {c["id"] for c in gh.review_comments(n)} if prior else set()
+    known = {}
+    for s in prior:  # later scans win
+        for f in s["findings"]:
+            if f.get("comment_id") in live:
+                for k in _match_keys(f):
+                    known[k] = f
+    claimed = set()
     for d in placed:
-        c = posted.get(d["id"])
-        d["comment_id"], d["comment_url"] = (c["id"], c["html_url"]) if c else (None, None)
+        lines = (by_path.get(d["path"], {}).get("head") or "").splitlines()
+        d["anchor"] = lines[d["line"] - 1].strip() if 0 < d["line"] <= len(lines) else ""
+        d["comment_id"] = d["comment_url"] = None
+    for strict in (True, False):  # exact matches first, then same rule in the same file
+        for d in placed:
+            if d["comment_id"]:
+                continue
+            prev = next((known[k] for k in _match_keys(d, strict) if k in known and known[k]["comment_id"] not in claimed), None)
+            if prev:
+                d["comment_id"], d["comment_url"] = prev["comment_id"], prev["comment_url"]
+                claimed.add(prev["comment_id"])
+    fresh = [d for d in placed if d["inline"] and not d["comment_id"]]
+    gone = [f for f in (prior[-1]["findings"] if prior else []) if f.get("comment_id") in live and f["comment_id"] not in claimed]
+
+    def post(body_text: str, findings_to_post: list) -> dict:
+        comments = [{"path": d["path"], "line": d["line"], "side": "RIGHT", "body": _comment(d)} for d in findings_to_post]
+        try:
+            return gh.create_review(n, head, body_text, comments)
+        except RuntimeError as ex:
+            print(f"[bot] inline review rejected ({ex}); listing those findings in the summary instead")
+            for d in findings_to_post:
+                d["inline"] = False
+            return None
+
+    summary_id = (prior[-1].get("summary_review_id") or prior[0]["review_id"]) if prior else None
+    summary_url = (prior[-1].get("summary_review_url") or prior[0].get("review_url")) if prior else None
+    review = None
+    if summary_id and fresh:
+        review = post(f"{len(fresh)} new finding{'s' if len(fresh) != 1 else ''} on `{head[:7]}`. The scan summary above has been updated.", fresh)
+    body = _summary(verdict, placed, entries, errors, notes, metrics, llm, head)
+    if summary_id:
+        gh.update_review(n, summary_id, body)
+    else:
+        review = post(body, fresh) or gh.create_review(n, head, _summary(verdict, placed, entries, errors, notes, metrics, llm, head), [])
+        summary_id, summary_url = review["id"], review.get("html_url")
+    if review:
+        posted = {m.group(1): c for c in gh.review_comments_of(n, review["id"])
+                  if (m := re.search(r"secscan:fid=(\w+)", c["body"]))}
+        for d in fresh:
+            c = posted.get(d["id"])
+            d["comment_id"], d["comment_url"] = (c["id"], c["html_url"]) if c else (None, None)
+    for f in gone:
+        gh.reply_to_review_comment(n, f["comment_id"], f"✅ Not reported by the latest scan (`{head[:7]}`).")
 
     if gh.dry_run:
         print(f"\n[dry-run] verdict={verdict} metrics={metrics}")
@@ -208,13 +249,27 @@ def scan(gh: GitHub, n: int) -> dict:
         "pr": n, "repo": gh.repo, "head_sha": head, "base_sha": base, "author": author, "scanned_at": aws.now_iso(),
         "verdict": verdict, "findings": [{k: v for k, v in d.items() if k not in ("detail",)} for d in placed],
         "routing": [{"path": e["path"], "route": e["route"], "handling": e["handling"]} for e in entries],
-        "errors": errors, "metrics": metrics, "review_id": review["id"], "review_url": review.get("html_url"),
+        "errors": errors, "metrics": metrics, "review_id": summary_id, "review_url": summary_url,
+        "summary_review_id": summary_id, "summary_review_url": summary_url,
         "models": llm["usage"].get("models"), "scanner_ref": os.environ.get("GITHUB_SHA", "local")})
     print(json.dumps({"_aws": {"CloudWatchMetrics": [{"Namespace": "SecScan"}]}, "verdict": verdict, "pr": n, **metrics}))
     _step_summary(f"### Security scan: PR #{n} → `{verdict}`\n\n```json\n{json.dumps(metrics, indent=1)}\n```\n")
 
     gate(gh, n, pr=pr)
     return {"verdict": verdict, "metrics": metrics, "audit": record["sk"]}
+
+
+def _match_keys(f: dict, strict: bool = True) -> list[tuple]:
+    """Keys under which a finding is recognised as the same one across scans. LLM
+    findings are reworded on every run, so identity is the place, not the title."""
+    if not strict:
+        # Looser match for a finding that moved within its file. Never for free-form LLM
+        # findings: an unrelated new issue must not inherit an old thread and its replies.
+        return [] if f["rule_id"] == "llm-review" else [("rule", f["source"], f["rule_id"], f["path"])]
+    keys = [("id", f["id"]), ("line", f["source"], f["rule_id"], f["path"], f["line"])]
+    if f.get("anchor"):
+        keys.insert(1, ("anchor", f["source"], f["rule_id"], f["path"], f["anchor"]))
+    return keys
 
 
 def _chunk(e: dict, max_chars: int, full: bool = False):
@@ -380,7 +435,7 @@ def gate(gh: GitHub, n: int, pr: dict | None = None) -> dict:
         lines.append("- [ ] Security-team stamp: an approving review from " + " or ".join(f"@{t}" for t in sorted(team))
                      + " (someone other than the PR author)")
     lines += [f"- ⚠️ Ignored: {r}" for r in rejected]
-    lines += ["", "<sub>A new push re-runs the scan and resets this checklist.</sub>"]
+    lines += ["", "<sub>A new push re-runs the scan. Replies on findings that are still present carry over; the approval must be on the latest commit.</sub>"]
     body = "\n".join(lines)
 
     gates = [r["body"] for r in records if r["type"] == "GATE"]

@@ -69,6 +69,12 @@ class GitHub:
         return self._write("POST", f"/pulls/{n}/reviews",
                            {"commit_id": commit_id, "body": body, "event": "COMMENT", "comments": comments})
 
+    def update_review(self, n: int, review_id: int, body: str) -> dict:
+        return self._write("PUT", f"/pulls/{n}/reviews/{review_id}", {"body": body})
+
+    def reply_to_review_comment(self, n: int, comment_id: int, body: str) -> dict:
+        return self._write("POST", f"/pulls/{n}/comments/{comment_id}/replies", {"body": body})
+
     def review_comments_of(self, n: int, review_id: int) -> list:
         return [] if self.dry_run else self._get_all(f"/pulls/{n}/reviews/{review_id}/comments")
 
