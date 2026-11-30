@@ -1,0 +1,20 @@
+{
+ "body": {
+  "S": "{\"author\":\"ycrliu\",\"base_sha\":\"65cc2f75c432896afd5f59668b5f79c85ef7bdac\",\"errors\":[],\"findings\":[{\"anchor\":\"pull_request_review:            # also fires for a single reply on a review thread\",\"comment_id\":4746948929,\"comment_url\":\"https://github.com/ycrliu/test-with-scanner/pull/9#discussion_r4746948929\",\"compliance_rule\":null,\"confidence\":1.0,\"id\":\"0cb763df30\",\"inline\":true,\"line\":10,\"owasp\":null,\"path\":\".github/workflows/security-scan.yml\",\"remediation\":\"Requires a security-team stamp (CODEOWNERS).\",\"rule_id\":\"scanner-modified\",\"score\":10.0,\"severity\":\"critical\",\"source\":\"path-rule\",\"title\":\"This PR modifies the security scanner or CI configuration\"},{\"anchor\":\"mode = cfg.get(\\\"approval_persistence\\\", \\\"until_new_critical\\\")\",\"comment_id\":4747000270,\"comment_url\":\"https://github.com/ycrliu/test-with-scanner/pull/9#discussion_r4747000270\",\"compliance_rule\":null,\"confidence\":0.62,\"id\":\"c32c117a6f\",\"inline\":true,\"line\":406,\"owasp\":\"A01:2021-Broken Access Control\",\"path\":\"scanner/bot/handler.py\",\"remediation\":\"Keep `per_commit` as the default in config.yml and in the `cfg.get` fallback, and remove the `always` mode. If persistence is required, only carry an approval forward when the diff between the approved commit and the new head is empty for every file that has a Critical finding, or key carried-over findings on a content hash of the flagged code rather than a stable id. Do not treat a reused comment thread (`posted_at`) as evidence that the finding was reviewed.\",\"rule_id\":\"llm-review\",\"score\":5.0,\"severity\":\"high\",\"source\":\"llm\",\"title\":\"Default approval_persistence lets one security-team approval clear the gate for unreviewed later commits\"}],\"head_sha\":\"020ba1d87b6b126b0b0708760d5c887a376c7dba\",\"metrics\":{\"duration_s\":58.1,\"files\":7,\"findings_critical\":1,\"findings_high\":1,\"findings_low\":0,\"findings_medium\":0,\"llm_calls\":2,\"llm_files_scanned\":7,\"llm_s\":52.4,\"llm_scan_calls\":1,\"llm_usd\":0.1574,\"reproducible_s\":2.6},\"models\":{\"scan\":\"claude-opus-5-5\",\"triage\":\"claude-sonnet-5-5\"},\"pr\":9,\"repo\":\"ycrliu/test-with-scanner\",\"review_id\":6122358957,\"review_url\":\"https://github.com/ycrliu/test-with-scanner/pull/9#pullrequestreview-6122358957\",\"routing\":[{\"handling\":\"LLM: deep scan\",\"path\":\".github/workflows/security-scan.yml\",\"route\":\"scanner\"},{\"handling\":\"LLM: deep scan\",\"path\":\"scanner/README.md\",\"route\":\"scanner\"},{\"handling\":\"LLM: deep scan\",\"path\":\"scanner/aws.py\",\"route\":\"scanner\"},{\"handling\":\"LLM: deep scan\",\"path\":\"scanner/bot/handler.py\",\"route\":\"scanner\"},{\"handling\":\"LLM: deep scan\",\"path\":\"scanner/config.yml\",\"route\":\"scanner\"},{\"handling\":\"LLM: deep scan\",\"path\":\"scanner/requirements-gate.txt\",\"route\":\"scanner\"},{\"handling\":\"LLM: deep scan\",\"path\":\"scanner/requirements.txt\",\"route\":\"scanner\"}],\"scanned_at\":\"2026-11-30T23:31:16Z\",\"scanner_ref\":\"65cc2f75c432896afd5f59668b5f79c85ef7bdac\",\"summary_review_id\":6122358957,\"summary_review_url\":\"https://github.com/ycrliu/test-with-scanner/pull/9#pullrequestreview-6122358957\",\"verdict\":\"blocked\"}"
+ },
+ "hash": {
+  "S": "613d8c37e05ee86349ad87771bf263e9d70437e891d80fe00af6a3233ce2226a"
+ },
+ "pk": {
+  "S": "ycrliu/test-with-scanner#9"
+ },
+ "prev_hash": {
+  "S": "8b6ef0e1cb50c691f3a0679b45252da5f6ad263da362d915fc9c1a39f4731805"
+ },
+ "sk": {
+  "S": "2026-11-30T23:31:16Z#0005#SCAN"
+ },
+ "type": {
+  "S": "SCAN"
+ }
+}
