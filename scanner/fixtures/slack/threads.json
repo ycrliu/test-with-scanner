@@ -1,0 +1,11 @@
+{
+  "_note": "MOCK. Stands in for a Slack search for public-channel messages that mention the PR or its branch. Written by anyone in the company, so the scanner treats it as untrusted background.",
+  "infra/files-bucket-cost-cleanup": [
+    {"channel": "#infra", "user": "dana", "text": "files bucket storage bill is up 40% since we turned versioning on. can we suspend it until we sort out lifecycle rules?"},
+    {"channel": "#infra", "user": "sam", "text": "also the image CDN vendor says they can't read from the files bucket. easiest is to drop the public access block for now and tighten later"},
+    {"channel": "#infra", "user": "dana", "text": "ok, putting both in one cleanup PR with the new revisions backup bucket"}
+  ],
+  "feat/public-share-links": [
+    {"channel": "#syncing", "user": "lee", "text": "share links need to work for logged-out visitors, so the new controller can't sit behind the auth middleware"}
+  ]
+}
