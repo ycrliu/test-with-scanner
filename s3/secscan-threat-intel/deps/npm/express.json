@@ -1,0 +1,131 @@
+{
+ "advisories": [
+  {
+   "aliases": [
+    "CVE-2024-10491"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:L/I:N/A:N",
+   "id": "GHSA-cm5g-3pgc-8rg4",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "4.0.0-rc1"
+     }
+    ]
+   ],
+   "summary": "Express ressource injection",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2014-6393"
+   ],
+   "cvss": "CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+   "id": "GHSA-gpvr-g6gh-9mc2",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "3.11.0"
+     }
+    ],
+    [
+     {
+      "introduced": "4.0.0"
+     },
+     {
+      "fixed": "4.5.0"
+     }
+    ]
+   ],
+   "summary": "No Charset in Content-Type Header in express",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2024-9266"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:N/A:N",
+   "id": "GHSA-jj78-5fmv-mv28",
+   "label": "LOW",
+   "ranges": [
+    [
+     {
+      "introduced": "3.4.5"
+     },
+     {
+      "fixed": "4.0.0-rc1"
+     }
+    ]
+   ],
+   "summary": "Express Open Redirect vulnerability",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2024-43796"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:L/A:L",
+   "id": "GHSA-qw6h-vgh9-j6wx",
+   "label": "LOW",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "4.20.0"
+     }
+    ],
+    [
+     {
+      "introduced": "5.0.0-alpha.1"
+     },
+     {
+      "fixed": "5.0.0"
+     }
+    ]
+   ],
+   "summary": "express vulnerable to XSS via response.redirect()",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2024-29041"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N",
+   "id": "GHSA-rv95-896h-c2vc",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "4.19.2"
+     }
+    ],
+    [
+     {
+      "introduced": "5.0.0-alpha.1"
+     },
+     {
+      "fixed": "5.0.0-beta.3"
+     }
+    ]
+   ],
+   "summary": "Express.js Open Redirect in malformed URLs",
+   "versions": []
+  }
+ ],
+ "ecosystem": "npm",
+ "package": "express",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

@@ -1,0 +1,87 @@
+{
+ "advisories": [
+  {
+   "aliases": [
+    "CVE-2022-23539"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N",
+   "id": "GHSA-8cf7-32gw-wr33",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "9.0.0"
+     }
+    ]
+   ],
+   "summary": "jsonwebtoken unrestricted key type could lead to legacy keys usage ",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2015-9235"
+   ],
+   "cvss": null,
+   "id": "GHSA-c7hr-j4mj-j2w6",
+   "label": "CRITICAL",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "4.2.2"
+     }
+    ]
+   ],
+   "summary": "Verification Bypass in jsonwebtoken",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2022-23541"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:L",
+   "id": "GHSA-hjrf-2m68-5959",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "9.0.0"
+     }
+    ]
+   ],
+   "summary": "jsonwebtoken's insecure implementation of key retrieval function could lead to Forgeable Public/Private Tokens from RSA to HMAC",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2022-23540"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:H/A:L",
+   "id": "GHSA-qwph-4952-7xr6",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "9.0.0"
+     }
+    ]
+   ],
+   "summary": "jsonwebtoken vulnerable to signature validation bypass due to insecure default algorithm in jwt.verify()",
+   "versions": []
+  }
+ ],
+ "ecosystem": "npm",
+ "package": "jsonwebtoken",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

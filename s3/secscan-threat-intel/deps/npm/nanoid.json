@@ -1,0 +1,139 @@
+{
+ "advisories": [
+  {
+   "aliases": [
+    "CVE-2026-67214"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H",
+   "id": "GHSA-28wg-ghj8-5hjv",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "3.3.16"
+     }
+    ],
+    [
+     {
+      "introduced": "4.0.0"
+     },
+     {
+      "fixed": "5.1.16"
+     }
+    ]
+   ],
+   "summary": "nanoid: non-secure generators can loop indefinitely with negative size",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2026-67213"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H",
+   "id": "GHSA-2v37-7h3g-55p8",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "3.3.18"
+     }
+    ],
+    [
+     {
+      "introduced": "4.0.0"
+     },
+     {
+      "fixed": "5.1.6"
+     }
+    ]
+   ],
+   "summary": "nanoid: custom generators can loop indefinitely when size is zero",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2024-55565"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:L/A:N",
+   "id": "GHSA-mwcw-c2x4-8c55",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "4.0.0"
+     },
+     {
+      "fixed": "5.0.9"
+     }
+    ],
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "3.3.8"
+     }
+    ]
+   ],
+   "summary": "Predictable results in nanoid generation when given non-integer values",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2021-23566"
+   ],
+   "cvss": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N",
+   "id": "GHSA-qrpm-p2h7-hrv2",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "3.0.0"
+     },
+     {
+      "fixed": "3.1.31"
+     }
+    ]
+   ],
+   "summary": "Exposure of Sensitive Information to an Unauthorized Actor in nanoid",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2026-73086"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N",
+   "id": "GHSA-xwg4-73v4-xw9w",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "3.3.12"
+     }
+    ],
+    [
+     {
+      "introduced": "4.0.0"
+     },
+     {
+      "fixed": "5.1.11"
+     }
+    ]
+   ],
+   "summary": "nanoid: Integer Overflow or Wraparound",
+   "versions": []
+  }
+ ],
+ "ecosystem": "npm",
+ "package": "nanoid",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

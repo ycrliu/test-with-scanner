@@ -1,0 +1,211 @@
+{
+ "advisories": [
+  {
+   "aliases": [
+    "CVE-2020-28500"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+   "id": "GHSA-29mw-wpgm-hmr9",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "4.0.0"
+     },
+     {
+      "fixed": "4.17.21"
+     }
+    ]
+   ],
+   "summary": "Regular Expression Denial of Service (ReDoS) in lodash",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2021-23337"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+   "id": "GHSA-35jh-r3h4-6jhm",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "4.17.21"
+     }
+    ]
+   ],
+   "summary": "Command Injection in lodash",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2018-16487"
+   ],
+   "cvss": null,
+   "id": "GHSA-4xc9-xhrj-v574",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "4.17.11"
+     }
+    ]
+   ],
+   "summary": "Prototype Pollution in lodash",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2026-2950"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L",
+   "id": "GHSA-f23m-r3pf-42rh",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "4.17.23"
+     },
+     {
+      "fixed": "4.18.1"
+     }
+    ]
+   ],
+   "summary": "lodash vulnerable to prototype pollution via array-path bypass in `_.unset`, `_.omit`, and `_.pullAt",
+   "versions": [
+    "4.17.23"
+   ]
+  },
+  {
+   "aliases": [
+    "CVE-2018-3721"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:N",
+   "id": "GHSA-fvqr-27wr-82fm",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "4.17.5"
+     }
+    ]
+   ],
+   "summary": "Prototype Pollution in lodash",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2019-10744",
+    "SNYK-JS-LODASH-450202"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:H",
+   "id": "GHSA-jf85-cpcp-j695",
+   "label": "CRITICAL",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "4.17.12"
+     }
+    ]
+   ],
+   "summary": "Prototype Pollution in lodash",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2020-8203"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:H/A:H",
+   "id": "GHSA-p6mc-m468-83gw",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "3.7.0"
+     },
+     {
+      "fixed": "4.17.19"
+     }
+    ]
+   ],
+   "summary": "Prototype Pollution in lodash",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2026-4800"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "id": "GHSA-r5fr-rjxr-66jc",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "4.0.0"
+     },
+     {
+      "fixed": "4.18.0"
+     }
+    ]
+   ],
+   "summary": "lodash vulnerable to Code Injection via `_.template` imports key names",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2019-1010266",
+    "SNYK-JS-LODASH-73639"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H",
+   "id": "GHSA-x5rq-j2xg-h7qm",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "4.7.0"
+     },
+     {
+      "fixed": "4.17.11"
+     }
+    ]
+   ],
+   "summary": "Regular Expression Denial of Service (ReDoS) in lodash",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2025-13465"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L",
+   "id": "GHSA-xxjr-mmjv-4gpg",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "4.0.0"
+     },
+     {
+      "fixed": "4.17.23"
+     }
+    ]
+   ],
+   "summary": "Lodash has Prototype Pollution Vulnerability in `_.unset`, `_.omit`, and `_.pullAt` functions",
+   "versions": []
+  }
+ ],
+ "ecosystem": "npm",
+ "package": "lodash",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

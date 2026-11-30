@@ -1,0 +1,27 @@
+{
+ "advisories": [
+  {
+   "aliases": [
+    "CVE-2024-4067"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+   "id": "GHSA-952p-6rrq-rcjv",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "4.0.8"
+     }
+    ]
+   ],
+   "summary": "Regular Expression Denial of Service (ReDoS) in micromatch",
+   "versions": []
+  }
+ ],
+ "ecosystem": "npm",
+ "package": "micromatch",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}
