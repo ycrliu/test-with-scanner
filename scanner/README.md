@@ -61,6 +61,22 @@ real model calls.
 - Audit records are hash-chained and written with a not-exists condition; there is no update path.
   `python -m scanner.runtime verify` checks every chain.
 
+## Observability
+
+- **Live dashboard:** `./.venv/bin/python -m scanner.runtime serve --repo ycrliu/test-with-scanner`, then open
+  http://127.0.0.1:8787. A local page (`scanner/dashboard/`) that refreshes itself every few seconds: SLO tiles,
+  paging status, every open PR with its gate state, findings and any scan running right now, scan time and cost
+  charts, findings by source, Semgrep rule activity and recent scans. It reads the scan table from a checkout of the
+  `mock-aws-state` branch in `.mockaws/` (pulled on every refresh) and open PRs and running scans from the GitHub API.
+  Read-only, bound to localhost. Stands in for a CloudWatch / Grafana board.
+- **KPIs and targets** (`slo` in `config.yml`): time to deterministic result (p99 5 min), time to final result
+  (p95 10 min, p99 15 min), coverage (99% of changed files analysed as routed), LLM cost per scan (p95 $0.10, p99 $1.00).
+  Times run from the pull-request event to the result showing on the PR. The deterministic result shows as a
+  status update before the LLM review finishes.
+- **Paging:** the hourly `intel-refresh` workflow runs the SLO monitor. If more than 10% of PR scans in the last 24h
+  took over 30 minutes, or an open PR's head commit has had no result for that long, it opens an issue titled
+  `[page] Security scanner slow-down` (stand-in for paging the security on-call) and closes it on recovery.
+
 ## Running it
 
 ```bash
@@ -68,12 +84,13 @@ python3 -m venv .venv && ./.venv/bin/pip install -r scanner/requirements.txt
 # .env needs ANTHROPIC_API_KEY; the GitHub token comes from `gh auth token`
 ./.venv/bin/python -m scanner.runtime scan --repo ycrliu/test-with-scanner --pr 4 --dry-run   # prints what it would post
 ./.venv/bin/python -m scanner.runtime cron      # refresh threat intel
-./.venv/bin/python -m scanner.runtime kpis      # duration / cost / verdict KPIs vs SLOs
+git clone -b mock-aws-state https://github.com/ycrliu/test-with-scanner.git .mockaws    # once: the scan table
+./.venv/bin/python -m scanner.runtime serve --repo ycrliu/test-with-scanner   # live dashboard on http://127.0.0.1:8787
+./.venv/bin/python -m scanner.runtime monitor --repo ycrliu/test-with-scanner --dry-run   # evaluate the paging rule
 ./.venv/bin/python -m scanner.runtime verify    # audit hash chains
 ```
 
-For `kpis` and `verify` against CI data, check out the state branch first:
-`git worktree add .mockaws origin/mock-aws-state`.
+`kpis` and `verify` also read the `.mockaws/` checkout.
 
 ## What is mocked, and what the demo does not cover
 
@@ -89,5 +106,6 @@ For `kpis` and `verify` against CI data, check out the state branch first:
   limitation), so a PR could in principle edit that file. The production webhook → Lambda path has no such gap; here
   the path rule and CODEOWNERS cover it.
 - **Not built**: the SME intake form → LLM-drafted rule flow, merge queue integration, transitive dependency
-  resolution (only `package.json` / `requirements.txt` / changed `yarn.lock` entries are checked), dashboards
-  (metrics are emitted as CloudWatch EMF log lines and stored on each scan record).
+  resolution (only `package.json` / `requirements.txt` / changed `yarn.lock` entries are checked), a reconciler that
+  re-triggers scans for lost webhooks (the monitor only detects them), Semgrep rule promotion from non-blocking to
+  blocking, multi-region failover.

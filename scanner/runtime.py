@@ -6,6 +6,8 @@ EventBridge schedule -> ECS). Used by GitHub Actions and by hand.
   python -m scanner.runtime scan  --repo o/r --pr 3 [--dry-run]
   python -m scanner.runtime gate  --repo o/r --pr 3
   python -m scanner.runtime kpis                    # KPIs / SLOs from the audit table
+  python -m scanner.runtime serve --repo o/r        # live dashboard on http://127.0.0.1:8787
+  python -m scanner.runtime monitor --repo o/r      # evaluate the paging rule (opens / closes the page issue)
   python -m scanner.runtime verify                  # verify every audit hash chain
 """
 from __future__ import annotations
@@ -50,13 +52,18 @@ def _main_packages() -> list[list[str]]:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["webhook", "cron", "scan", "gate", "kpis", "verify"])
+    ap.add_argument("command", choices=["webhook", "cron", "scan", "gate", "kpis", "verify", "serve", "monitor"])
+    ap.add_argument("--port", type=int, default=8787)
     ap.add_argument("--repo")
     ap.add_argument("--pr", type=int)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--all-main-deps", action="store_true", help="cron: also refresh every dependency pinned on main")
     args = ap.parse_args()
     _load_env()
+    if args.command == "serve":
+        from scanner.dashboard.server import serve
+
+        return serve(args.repo or os.environ.get("GITHUB_REPOSITORY"), args.port)
 
     with aws.mock_aws_session():
         if args.command == "webhook":
@@ -70,6 +77,8 @@ def main():
                 "action": "synchronize", "repository": {"full_name": args.repo}, "pull_request": {"number": args.pr}}})
             if args.dry_run:
                 result = {k: v for k, v in result.items() if k != "findings"}
+        elif args.command == "monitor":
+            result = aws.invoke_lambda("slo-monitor", {"repo": args.repo or os.environ["GITHUB_REPOSITORY"], "dry_run": args.dry_run})
         elif args.command == "verify":
             result = {pk: aws.audit_verify(pk) for pk in aws.audit_all_pks()}
             for pk, (ok, count) in result.items():

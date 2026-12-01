@@ -9,6 +9,8 @@ on:
 
 permissions:
   contents: write
+  pull-requests: read   # the SLO monitor looks for open PRs with no scan result
+  issues: write         # the mock pager opens an issue
 
 concurrency:
   group: intel-refresh
@@ -32,6 +34,12 @@ jobs:
       - run: python -m scanner.runtime cron --all-main-deps
         env:
           MOCK_AWS_STATE_DIR: .mockaws
+      # Demo stand-in for the CloudWatch alarm: evaluate the paging rule.
+      - name: SLO monitor
+        env:
+          MOCK_AWS_STATE_DIR: .mockaws
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m scanner.runtime monitor
       - name: Persist mock AWS state
         working-directory: .mockaws
         run: |
