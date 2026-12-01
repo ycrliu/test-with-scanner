@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PR security scanner: live</title>
+<title>PR security scanner: operations</title>
 <style>
   :root {
     color-scheme: light;
@@ -26,21 +26,27 @@
   header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 16px; }
   h1 { font-size: 20px; margin: 0; }
   h2 { font-size: 14px; margin: 0 0 10px; font-weight: 600; }
+  h3 { font-size: 12px; margin: 14px 0 6px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+  section > .label { font-size: 12px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; margin: 22px 0 8px; }
   .muted { color: var(--text-2); }
   .live { margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 13px; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
   .dot.stale { background: var(--neutral); }
-  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; margin-bottom: 14px; }
-  .banner { display: flex; gap: 10px; align-items: center; }
-  .banner strong { font-weight: 600; }
-  .error { border-color: var(--critical); }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .error { border-color: var(--critical); margin-bottom: 14px; display: flex; gap: 10px; align-items: center; }
+  .hero { display: flex; gap: 14px; align-items: center; padding: 16px 18px; margin-bottom: 12px; border-left-width: 5px; }
+  .hero.ok { border-left-color: var(--good); } .hero.degraded { border-left-color: var(--warning); } .hero.paging { border-left-color: var(--critical); }
+  .hero .state { font-size: 22px; font-weight: 600; }
+  .hero ul { margin: 2px 0 0; padding-left: 18px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
   .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
   .tile .name { color: var(--text-2); font-size: 12px; min-height: 34px; }
   .tile .value { font-size: 26px; font-weight: 600; margin: 2px 0; font-variant-numeric: tabular-nums; }
   .tile .target { color: var(--text-2); font-size: 12px; }
+  .tile .spark { height: 30px; margin-top: 6px; }
   .status { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; margin-top: 6px; }
   .mark { width: 14px; height: 14px; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font-size: 10px; font-weight: 700; flex: none; }
+  .mark.big { width: 30px; height: 30px; font-size: 18px; }
   .mark.good { background: var(--good); } .mark.critical { background: var(--critical); }
   .mark.neutral { background: var(--neutral); } .mark.warning { background: var(--warning); color: #191919; }
   .mark.serious { background: var(--serious); color: #191919; }
@@ -48,11 +54,10 @@
   th { text-align: left; font-weight: 500; color: var(--text-2); font-size: 12px; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--border); white-space: nowrap; }
   td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--grid); vertical-align: top; }
   tr:last-child td { border-bottom: 0; }
-  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; padding-right: 16px; padding-left: 10px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; padding-right: 16px; padding-left: 10px; white-space: nowrap; }
   td.num:last-child, th.num:last-child { padding-right: 0; }
   .scroll { overflow-x: auto; }
   a { color: inherit; }
-  .title { max-width: 380px; }
   .sub { color: var(--text-2); font-size: 12px; }
   .chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px 1px 5px; font-size: 12px; white-space: nowrap; margin: 0 4px 2px 0; }
   .spin { width: 10px; height: 10px; border: 2px solid var(--border); border-top-color: var(--series); border-radius: 50%; animation: spin 0.9s linear infinite; }
@@ -60,46 +65,73 @@
   @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
   tr.changed td { animation: flash 2.4s ease-out; }
   @keyframes flash { from { background: color-mix(in srgb, var(--series) 18%, transparent); } to { background: transparent; } }
-  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
   .chart { position: relative; }
   svg { display: block; width: 100%; height: auto; }
   svg text { fill: var(--text-2); font-size: 11px; }
   svg text.halo { fill: var(--text); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
   .bar { fill: var(--series); }
-  .bar:hover, .bar.on { opacity: 0.75; }
+  .bar:hover { opacity: 0.75; }
   .gridline { stroke: var(--grid); stroke-width: 1; }
   .target-line { stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 4 4; }
+  .sparkline { fill: none; stroke: var(--series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
   .tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.15); display: none; white-space: nowrap; z-index: 2; }
-  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
-  .two .panel { margin-bottom: 0; }
-  .gap { height: 14px; }
+  code { font-size: 12px; }
+  .err { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--text-2); word-break: break-word; }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>PR security scanner</h1>
+    <h1>PR security scanner: operations</h1>
     <span class="muted" id="repo"></span>
     <span class="live"><span class="dot stale" id="dot"></span><span id="fresh">connecting…</span></span>
   </header>
   <div id="error"></div>
-  <div class="panel banner" id="paging"></div>
-  <div class="tiles" id="tiles"></div>
-  <div class="panel">
-    <h2>Open pull requests <span class="muted" id="pr-count"></span></h2>
-    <div class="scroll"><table id="prs"></table></div>
-  </div>
-  <div class="charts">
-    <div class="panel"><h2>Scan run time, most recent scans (seconds)</h2><div class="chart" id="chart-time"></div></div>
-    <div class="panel"><h2>LLM cost per scan, most recent scans (USD)</h2><div class="chart" id="chart-cost"></div></div>
-  </div>
-  <div class="gap"></div>
-  <div class="two">
-    <div class="panel"><h2>Findings by source <span class="muted">(latest scan of each PR)</span></h2><div class="scroll"><table id="sources"></table></div></div>
-    <div class="panel"><h2>Semgrep rule activity</h2><div class="scroll"><table id="rules"></table></div></div>
-  </div>
-  <div class="gap"></div>
-  <div class="panel"><h2>Recent scans</h2><div class="scroll"><table id="scans"></table></div></div>
+
+  <section>
+    <div class="panel hero" id="hero"></div>
+    <div class="tiles" id="health"></div>
+  </section>
+
+  <section>
+    <div class="label">Service-level objectives</div>
+    <div class="tiles" id="slo"></div>
+  </section>
+
+  <section>
+    <div class="label">Waiting on the security team</div>
+    <div class="panel"><div class="scroll" id="queue"></div></div>
+  </section>
+
+  <section>
+    <div class="label">Scanner failures, last 24 hours</div>
+    <div class="two">
+      <div class="panel"><h2>Scans that did not complete cleanly</h2><div class="scroll" id="failed-scans"></div></div>
+      <div class="panel"><h2>By cause</h2><div class="scroll" id="failure-kinds"></div><h2 style="margin-top:16px">Scanner runs that crashed</h2><div class="scroll" id="crashed"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="label">Rule and finding quality</div>
+    <div class="two">
+      <div class="panel"><h2>Semgrep rule activity</h2><div class="scroll"><table id="rules"></table></div></div>
+      <div class="panel"><h2>Findings by source <span class="muted">(latest scan of each PR)</span></h2><div class="scroll"><table id="sources"></table></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="label">Time and cost per scan</div>
+    <div class="two">
+      <div class="panel"><h2>Scan run time, most recent scans (seconds)</h2><div class="chart" id="chart-time"></div></div>
+      <div class="panel"><h2>LLM cost per scan, most recent scans (USD)</h2><div class="chart" id="chart-cost"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="label">All open pull requests</div>
+    <div class="panel"><div class="scroll"><table id="prs"></table></div></div>
+  </section>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -108,56 +140,93 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<
 const safeUrl = (u) => (/^https:\/\/github\.com\//.test(u || "") ? u : "#");
 const secs = (v) => v == null ? "n/a" : v < 120 ? `${Math.round(v)}s` : `${(v / 60).toFixed(1)} min`;
 const usd = (v) => `$${Number(v).toFixed(3)}`;
-const ago = (iso) => {
+const pct = (x) => `${Math.round(x * 100)}%`;
+const since = (iso) => {
   const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
-  return s < 60 ? `${Math.round(s)}s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)}h ago` : `${Math.round(s / 86400)}d ago`;
+  return s < 60 ? `${Math.round(s)}s` : s < 3600 ? `${Math.round(s / 60)} min` : s < 86400 ? `${(s / 3600).toFixed(1)}h` : `${Math.round(s / 86400)}d`;
 };
-const mark = (kind, glyph) => `<span class="mark ${kind}" aria-hidden="true">${glyph}</span>`;
+const mark = (kind, glyph, big) => `<span class="mark ${kind}${big ? " big" : ""}" aria-hidden="true">${glyph}</span>`;
+const prLink = (p) => `<a href="${safeUrl(p.url)}" target="_blank" rel="noopener">#${Number(p.number)}</a>`;
 const SEV = {critical: ["critical", "!"], high: ["serious", "!"], medium: ["warning", "!"], low: ["neutral", "i"]};
 const sevChips = (o) => Object.keys(SEV).filter((k) => o[k]).map((k) => `<span class="chip">${mark(...SEV[k])}${o[k]} ${k}</span>`).join("") || '<span class="muted">none</span>';
+const table = (head, rows, empty) => `<table><thead><tr>${head.map((h) => `<th${h.startsWith("#") ? ' class="num"' : ""}>${h.replace(/^#/, "")}</th>`).join("")}</tr></thead><tbody>${rows.join("") || `<tr><td colspan="${head.length}" class="muted">${empty}</td></tr>`}</tbody></table>`;
 
-function gateCell(pr) {
-  if (pr.running) return `<span class="chip"><span class="spin" aria-hidden="true"></span>${esc(pr.running)}</span>`;
-  if (!pr.gate) return `<span class="chip">${mark("neutral", "?")}no scan yet</span>`;
-  const map = {success: ["good", "✓", "passed"], failure: ["critical", "×", "blocked"], error: ["critical", "×", "error"], pending: ["neutral", "…", "pending"]};
-  const [kind, glyph, label] = map[pr.gate.state] || ["neutral", "?", pr.gate.state];
-  return `<span class="chip">${mark(kind, glyph)}${label}</span><div class="sub">${esc(pr.gate.description)}</div>`;
+// ---- 1. health: is the scanner working right now?
+function renderHealth(d) {
+  const h = d.health, p = d.paging;
+  const problems = [];
+  if (p.paging) problems.push(`${p.affected} of ${p.total} scans in the last ${p.window_hours}h were slower than ${p.slow_minutes} minutes or missing (${pct(p.fraction)}; the on-call is paged above ${pct(p.threshold)}).`);
+  if (h.stuck.length) problems.push(`${h.stuck.length} pull request${h.stuck.length > 1 ? "s have" : " has"} no scan result for the head commit.`);
+  if (h.crashed_runs.length) problems.push(`${h.crashed_runs.length} scanner run${h.crashed_runs.length > 1 ? "s" : ""} crashed in the last 24h.`);
+  if (h.error_rate > 0.1) problems.push(`${pct(h.error_rate)} of scans in the last ${p.window_hours}h did not complete cleanly.`);
+  const state = p.paging ? ["paging", "critical", "×", "Paging the security on-call"] : problems.length ? ["degraded", "warning", "!", "Degraded"] : ["ok", "good", "✓", "Healthy"];
+  $("hero").className = `panel hero ${state[0]}`;
+  $("hero").innerHTML = `${mark(state[1], state[2], true)}<div><div class="state">${state[3]}</div>` +
+    (problems.length ? `<ul>${problems.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` :
+      `<div class="muted">No slow or missing scans in the last ${p.window_hours}h (${p.total} scans; the on-call is paged above ${pct(p.threshold)} slower than ${p.slow_minutes} minutes).</div>`) + `</div>`;
+  const tile = (name, value, note, st) => `<div class="tile"><div class="name">${name}</div><div class="value">${value}</div><div class="target">${note}</div>${st ? `<div class="status">${mark(st[0], st[1])}${st[2]}</div>` : ""}</div>`;
+  const flight = h.in_flight.length ? h.in_flight.map((f) => esc(`${f.what}: ${f.branch}`)).join("<br>") : "nothing queued or running";
+  $("health").innerHTML =
+    tile("Scans and re-checks in flight", h.in_flight.length, flight, h.in_flight.length ? null : null) +
+    tile("Pull requests with no result", h.stuck.length, h.stuck.length ? h.stuck.map((s) => `${prLink(s)} for ${s.minutes} min`).join("<br>") : "every open PR's head commit is scanned", h.stuck.length ? ["critical", "×", "lost event or hung scan"] : ["good", "✓", "none"]) +
+    tile(`Scans not completed cleanly (${p.window_hours}h)`, pct(h.error_rate), `${h.failed_window} of ${h.scans_window} scans`, h.error_rate > 0.1 ? ["warning", "!", "above 10%"] : ["good", "✓", "within 10%"]) +
+    tile("Last clean scan", h.last_ok_at ? `${since(h.last_ok_at)} ago` : "never", h.last_scan_at ? `last scan of any kind ${since(h.last_scan_at)} ago` : "no scans recorded", null) +
+    tile("Scanner runs crashed (24h)", h.crashed_runs.length, h.crashed_runs.length ? "see failures below" : "no failed workflow runs", h.crashed_runs.length ? ["critical", "×", "needs a look"] : ["good", "✓", "none"]) +
+    tile(`Model fallbacks (${p.window_hours}h)`, h.llm_fallbacks, "scan calls answered by a fallback model", null);
 }
 
-let lastPrKey = {};
-function renderPrs(prs) {
-  $("pr-count").textContent = `(${prs.length})`;
-  const rows = prs.map((pr) => {
-    const key = JSON.stringify([pr.head, pr.gate, pr.running, pr.scan && pr.scan.at]);
-    const changed = lastPrKey[pr.number] !== undefined && lastPrKey[pr.number] !== key;
-    lastPrKey[pr.number] = key;
-    const s = pr.scan;
-    return `<tr class="${changed ? "changed" : ""}">
-      <td><a href="${safeUrl(pr.url)}" target="_blank" rel="noopener">#${Number(pr.number)}</a></td>
-      <td class="title">${esc(pr.title)}<div class="sub">${esc(pr.author)} · ${esc(pr.branch)} → ${esc(pr.base)} · updated ${ago(pr.updated_at)}</div></td>
-      <td>${gateCell(pr)}</td>
-      <td>${s ? sevChips(s) + (s.errors ? `<div class="sub">${s.errors} scan error(s)</div>` : "") : '<span class="muted">head commit not scanned</span>'}</td>
-      <td class="num">${s ? secs(s.to_final_s ?? s.duration_s) : ""}</td>
-      <td class="num">${s ? usd(s.cost_usd) : ""}</td></tr>`;
-  });
-  $("prs").innerHTML = `<thead><tr><th>PR</th><th>Change</th><th>Gate</th><th>Findings on head commit</th><th class="num">Scan time</th><th class="num">LLM cost</th></tr></thead><tbody>${rows.join("") || '<tr><td colspan="6" class="muted">No open pull requests.</td></tr>'}</tbody>`;
+// ---- 2. SLO tiles with a trend line
+function spark(values, limit) {
+  if (!values || values.length < 2) return '<div class="spark"></div>';
+  const W = 150, H = 30, top = Math.max(...values, limit || 0) || 1, lo = Math.min(...values, limit ?? Infinity, 0);
+  const x = (i) => 1 + i * (W - 2) / (values.length - 1), y = (v) => 2 + (H - 4) * (1 - (v - lo) / ((top - lo) || 1));
+  const line = limit != null ? `<line class="target-line" x1="0" x2="${W}" y1="${y(limit)}" y2="${y(limit)}"/>` : "";
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="trend over the last ${values.length} scans">${line}<polyline class="sparkline" points="${values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}"/></svg>`;
 }
-
-function renderTiles(kpis) {
-  $("tiles").innerHTML = kpis.map((k) => {
+function renderSlo(kpis) {
+  $("slo").innerHTML = kpis.map((k) => {
     const st = k.ok === true ? ["good", "✓", "target met"] : k.ok === false ? ["critical", "×", "target breached"] : ["neutral", "–", "no data yet"];
     return `<div class="tile"><div class="name">${esc(k.name)}</div><div class="value">${esc(k.actual === "no data" ? "–" : k.actual)}</div>
-      <div class="target">target ${esc(k.target)}<br>${Number(k.n)} scans measured</div><div class="status">${mark(st[0], st[1])}${st[2]}</div></div>`;
+      <div class="target">target ${esc(k.target)} · ${Number(k.n)} scans</div>${spark(k.trend, k.limit)}<div class="status">${mark(st[0], st[1])}${st[2]}</div></div>`;
   }).join("");
 }
 
-function renderPaging(p) {
-  const pct = (x) => `${Math.round(x * 100)}%`;
-  $("paging").innerHTML = (p.paging ? `${mark("critical", "×")}<strong>Paging the security on-call.</strong>` : `${mark("good", "✓")}<strong>Not paging.</strong>`) +
-    `<span class="muted">${p.affected} of ${p.total} scans in the last ${p.window_hours}h were slower than ${p.slow_minutes} minutes or missing (${pct(p.fraction)}; pages above ${pct(p.threshold)}).</span>`;
+// ---- 3. the security team's own queue
+let lastKey = {};
+function changed(id, key) { const c = lastKey[id] !== undefined && lastKey[id] !== key; lastKey[id] = key; return c ? "changed" : ""; }
+function renderQueue(queue) {
+  const row = (q) => `<tr class="${changed("q" + q.number, q.waiting_on + q.replied)}"><td>${prLink(q)}</td>
+    <td>${esc(q.title)}<div class="sub">${esc(q.author)}</div></td>
+    <td>${q.incomplete ? `<span class="chip">${mark("warning", "!")}scan incomplete</span>` : ""}${q.criticals ? `<span class="chip">${mark("critical", "!")}${q.criticals} critical</span>` : ""}</td>
+    <td class="num">${q.waiting_on === "security" ? "all answered" : `${q.replied} of ${q.criticals}`}</td>
+    <td class="num">${since(q.since)}</td></tr>`;
+  const mine = queue.filter((q) => q.waiting_on === "security"), theirs = queue.filter((q) => q.waiting_on === "author");
+  $("queue").innerHTML =
+    `<h2>Needs a security approval now <span class="muted">(${mine.length})</span></h2>` +
+    table(["PR", "Change", "Why it is blocked", "#Author replies", "#Waiting"], mine.map(row), "Nothing is waiting on the security team.") +
+    `<h3>Blocked, waiting on the author first (${theirs.length})</h3>` +
+    table(["PR", "Change", "Why it is blocked", "#Author replies", "#Blocked for"], theirs.map(row), "None.");
 }
 
-// Single-series bar chart drawn as inline SVG, with a hover tooltip per bar.
+// ---- 4. failures
+function renderFailures(d) {
+  $("failed-scans").innerHTML = table(["When", "PR", "Errors", "First error"], d.failures.scans.map((s) =>
+    `<tr><td>${since(s.at)} ago</td><td>#${Number(s.pr)}</td><td class="num">${s.count}</td><td><div>${esc(s.kinds.join(", "))}</div><div class="err">${esc(s.first)}</div></td></tr>`), "Every scan in the window completed cleanly.");
+  $("failure-kinds").innerHTML = table(["Cause", "#Scans affected"], Object.entries(d.failures.kinds).sort((a, b) => b[1] - a[1]).map(([k, n]) =>
+    `<tr><td>${esc(k)}</td><td class="num">${n}</td></tr>`), "No scan errors in the window.");
+  $("crashed").innerHTML = table(["When", "Run", "Branch"], d.health.crashed_runs.map((r) =>
+    `<tr><td>${since(r.at)} ago</td><td><a href="${safeUrl(r.url)}" target="_blank" rel="noopener">${esc(r.kind)} ${esc(r.conclusion)}</a></td><td>${esc(r.branch)}</td></tr>`), "No crashed runs.");
+}
+
+// ---- 5. quality
+function renderQuality(d) {
+  $("rules").innerHTML = `<thead><tr><th>Rule</th><th class="num">Hits</th><th class="num">PRs</th><th>Blocking</th></tr></thead><tbody>` +
+    (d.rules.map((r) => `<tr><td><code>${esc(r.rule)}</code></td><td class="num">${r.hits}</td><td class="num">${r.prs}</td><td>${r.blocking ? "yes" : "no"}</td></tr>`).join("") || '<tr><td colspan="4" class="muted">No Semgrep hits yet.</td></tr>') + "</tbody>";
+  $("sources").innerHTML = `<thead><tr><th>Source</th><th class="num">Critical</th><th class="num">High</th><th class="num">Medium</th><th class="num">Low</th></tr></thead><tbody>` +
+    (Object.entries(d.by_source).sort().map(([k, c]) => `<tr><td>${esc(k)}</td><td class="num">${c.critical}</td><td class="num">${c.high}</td><td class="num">${c.medium}</td><td class="num">${c.low}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">No findings.</td></tr>') + "</tbody>";
+}
+
+// ---- 6. per-scan bar charts, single series, tooltip per bar
 function barChart(el, items, value, fmt, target, targetLabel) {
   if (!items.length) { el.innerHTML = '<p class="muted">No scans yet.</p>'; return; }
   const W = 560, H = 190, L = 44, R = 8, T = 12, B = 22, pw = W - L - R, ph = H - T - B;
@@ -191,37 +260,41 @@ function barChart(el, items, value, fmt, target, targetLabel) {
   });
 }
 
-function renderTables(d) {
-  const src = Object.entries(d.by_source).sort();
-  $("sources").innerHTML = `<thead><tr><th>Source</th><th class="num">Critical</th><th class="num">High</th><th class="num">Medium</th><th class="num">Low</th></tr></thead><tbody>` +
-    (src.map(([k, c]) => `<tr><td>${esc(k)}</td><td class="num">${c.critical}</td><td class="num">${c.high}</td><td class="num">${c.medium}</td><td class="num">${c.low}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">No findings.</td></tr>') + "</tbody>";
-  $("rules").innerHTML = `<thead><tr><th>Rule</th><th class="num">Hits</th><th class="num">PRs</th><th>Blocking</th></tr></thead><tbody>` +
-    (d.rules.map((r) => `<tr><td><code>${esc(r.rule)}</code></td><td class="num">${r.hits}</td><td class="num">${r.prs}</td><td>${r.blocking ? "yes" : "no"}</td></tr>`).join("") || '<tr><td colspan="4" class="muted">No Semgrep hits yet.</td></tr>') + "</tbody>";
-  const recent = d.scans.slice(-15).reverse();
-  $("scans").innerHTML = `<thead><tr><th>When</th><th>PR</th><th>Verdict</th><th>Findings</th><th class="num">Files covered</th><th class="num">To deterministic</th><th class="num">To final</th><th class="num">Run time</th><th class="num">LLM cost</th></tr></thead><tbody>` +
-    recent.map((s) => `<tr><td>${ago(s.at)}</td><td>#${Number(s.pr)}</td><td>${esc(s.verdict)}</td><td>${sevChips(s)}</td>
-      <td class="num">${s.covered == null ? "n/a" : `${s.covered}/${s.files}`}</td><td class="num">${secs(s.to_deterministic_s)}</td><td class="num">${secs(s.to_final_s)}</td>
-      <td class="num">${secs(s.duration_s)}</td><td class="num">${usd(s.cost_usd)}</td></tr>`).join("") + "</tbody>";
+// ---- 7. reference: every open PR
+function gateCell(pr) {
+  if (pr.running) return `<span class="chip"><span class="spin" aria-hidden="true"></span>${esc(pr.running)}</span>`;
+  if (!pr.gate) return `<span class="chip">${mark("neutral", "?")}no scan yet</span>`;
+  const map = {success: ["good", "✓", "passed"], failure: ["critical", "×", "blocked"], error: ["critical", "×", "error"], pending: ["neutral", "…", "pending"]};
+  const [kind, glyph, label] = map[pr.gate.state] || ["neutral", "?", pr.gate.state];
+  return `<span class="chip">${mark(kind, glyph)}${label}</span>`;
+}
+function renderPrs(prs) {
+  $("prs").innerHTML = `<thead><tr><th>PR</th><th>Change</th><th>Gate</th><th>Findings on head commit</th><th class="num">Scan time</th><th class="num">LLM cost</th></tr></thead><tbody>` +
+    (prs.map((pr) => { const s = pr.scan; return `<tr class="${changed("p" + pr.number, JSON.stringify([pr.head, pr.gate && pr.gate.state, pr.running, s && s.at]))}">
+      <td>${prLink(pr)}</td><td>${esc(pr.title)}<div class="sub">${esc(pr.author)} · ${esc(pr.branch)}</div></td><td>${gateCell(pr)}</td>
+      <td>${s ? sevChips(s) : '<span class="muted">head commit not scanned</span>'}</td>
+      <td class="num">${s ? secs(s.to_final_s ?? s.duration_s) : ""}</td><td class="num">${s ? usd(s.cost_usd) : ""}</td></tr>`; }).join("") ||
+      '<tr><td colspan="6" class="muted">No open pull requests.</td></tr>') + "</tbody>";
 }
 
+function showError(msg) {
+  $("error").innerHTML = msg ? `<div class="panel error">${mark("critical", "×")}<span>Showing the last good data. Refresh failed: ${esc(msg)}</span></div>` : "";
+}
 async function tick() {
   try {
     const d = await (await fetch("/api/state", {cache: "no-store"})).json();
-    if (!d.ready) { $("fresh").textContent = d.error ? "waiting for first refresh" : "loading…"; if (d.error) showError(d.error); return; }
+    if (!d.ready) { $("fresh").textContent = "loading…"; showError(d.error); return; }
     $("repo").textContent = `${d.repo} · ${d.totals.scans} scans across ${d.totals.prs} PRs`;
     $("dot").classList.remove("stale");
-    $("fresh").textContent = `live · data from ${ago(d.refreshed_at)}`;
+    $("fresh").textContent = `live · data from ${since(d.refreshed_at)} ago`;
     showError(d.error);
-    renderPaging(d.paging); renderTiles(d.kpis); renderPrs(d.open_prs); renderTables(d);
+    renderHealth(d); renderSlo(d.kpis); renderQueue(d.queue); renderFailures(d); renderQuality(d); renderPrs(d.open_prs);
     const recent = d.scans.slice(-30);
     barChart($("chart-time"), recent, (s) => s.duration_s, (v) => `${Math.round(v)}s`, d.targets.final_p95_s, `p95 target ${Math.round(d.targets.final_p95_s / 60)} min`);
     barChart($("chart-cost"), recent, (s) => s.cost_usd, (v) => `$${v.toFixed(2)}`, d.targets.cost_p95_usd, `p95 target $${d.targets.cost_p95_usd.toFixed(2)}`);
   } catch (e) {
     $("dot").classList.add("stale"); $("fresh").textContent = "dashboard server not reachable";
   }
-}
-function showError(msg) {
-  $("error").innerHTML = msg ? `<div class="panel banner error">${mark("critical", "×")}<span>Showing the last good data. Refresh failed: ${esc(msg)}</span></div>` : "";
 }
 tick(); setInterval(tick, 4000);
 </script>

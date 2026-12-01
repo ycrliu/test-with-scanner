@@ -64,9 +64,10 @@ real model calls.
 ## Observability
 
 - **Live dashboard:** `./.venv/bin/python -m scanner.runtime serve --repo ycrliu/test-with-scanner`, then open
-  http://127.0.0.1:8787. A local page (`scanner/dashboard/`) that refreshes itself every few seconds: SLO tiles,
-  paging status, every open PR with its gate state, findings and any scan running right now, scan time and cost
-  charts, findings by source, Semgrep rule activity and recent scans. It reads the scan table from a checkout of the
+  http://127.0.0.1:8787. A local page (`scanner/dashboard/`) for the security team that owns the scanner, refreshing
+  itself every few seconds. In order: scanner health (paging state, scans in flight, PRs with no result, scan error
+  rate, crashed runs, model fallbacks), SLO tiles with trends, the PRs waiting on a security approval, scanner
+  failures by cause, Semgrep rule and finding counts, time and cost per scan, and all open PRs for reference. It reads the scan table from a checkout of the
   `mock-aws-state` branch in `.mockaws/` (pulled on every refresh) and open PRs and running scans from the GitHub API.
   Read-only, bound to localhost. Stands in for a CloudWatch / Grafana board.
 - **KPIs and targets** (`slo` in `config.yml`): time to deterministic result (p99 5 min), time to final result

@@ -36,8 +36,8 @@ _QUERY = """query($owner:String!,$name:String!){repository(owner:$owner,name:$na
     commits(last:1){nodes{commit{status{contexts{context state description createdAt}}}}}}}}}"""
 
 
-def _github(repo: str, token: str) -> tuple[list[dict], dict[str, str]]:
-    """(open PRs with their gate status, {branch: what is running on it})."""
+def _github(repo: str, token: str) -> tuple[list[dict], dict[str, str], list[dict]]:
+    """(open PRs with their gate status, {branch: what is running on it}, scanner runs that crashed in the last 24h)."""
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
     owner, name = repo.split("/")
     r = requests.post("https://api.github.com/graphql", headers=headers, timeout=20,
@@ -54,15 +54,21 @@ def _github(repo: str, token: str) -> tuple[list[dict], dict[str, str]]:
         prs.append({"number": n["number"], "title": n["title"], "url": n["url"], "updated_at": n["updatedAt"],
                     "author": (n["author"] or {}).get("login", "?"), "head": n["headRefOid"], "branch": n["headRefName"],
                     "base": n["baseRefName"], "review": n["reviewDecision"],
-                    "gate": {"state": gate["state"].lower(), "description": gate["description"]} if gate else None})
+                    "gate": {"state": gate["state"].lower(), "description": gate["description"], "since": gate["createdAt"]} if gate else None})
     runs = requests.get(f"https://api.github.com/repos/{repo}/actions/runs", headers=headers, timeout=20,
-                        params={"per_page": 40}).json().get("workflow_runs", [])
-    running = {}
+                        params={"per_page": 100}).json().get("workflow_runs", [])
+    running, crashed = {}, []
+    day_ago = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 86400))
     for run in runs:
-        if run["name"] == "security-scan" and run["status"] != "completed":
-            kind = "scan" if run["event"] == "pull_request_target" else "gate re-check"
+        if run["name"] != "security-scan":
+            continue
+        kind = "scan" if run["event"] == "pull_request_target" else "gate re-check"
+        if run["status"] != "completed":
             running.setdefault(run["head_branch"], f"{kind} {run['status'].replace('_', ' ')}")
-    return prs, running
+        elif run["conclusion"] in ("failure", "timed_out") and run["created_at"] >= day_ago:
+            crashed.append({"url": run["html_url"], "branch": run["head_branch"], "at": run["created_at"],
+                            "kind": kind, "conclusion": run["conclusion"]})
+    return prs, running, crashed
 
 
 def _refresh(repo: str, token: str) -> dict:
@@ -72,12 +78,33 @@ def _refresh(repo: str, token: str) -> dict:
                        capture_output=True, timeout=60)
     with aws.mock_aws_session():
         scans = observability.load_scans()
+        gates = observability.load_gates()
     snap = observability.snapshot(scans)
-    prs, running = _github(repo, token)
+    prs, running, crashed = _github(repo, token)
     by_head = {s["head_sha"]: s for s in scans}  # later scans of the same commit win
+    now = time.time()
+    queue, stuck = [], []
     for pr in prs:
         s = by_head.get(pr["head"])
         pr["running"] = running.get(pr["branch"])
+        age_min = (now - observability._epoch(pr["updated_at"])) / 60
+        if not s and not pr["running"] and age_min > 5:
+            stuck.append({"number": pr["number"], "title": pr["title"], "url": pr["url"], "minutes": round(age_min)})
+        g = gates.get(pr["number"])
+        if pr["gate"] and pr["gate"]["state"] in ("failure", "error") and g and g["head_sha"] == pr["head"]:
+            # Whose move is it? Security's once the author has answered every Critical.
+            need = len(g.get("critical_findings", []))
+            replied = len(g.get("replied", []))
+            queue.append({"number": pr["number"], "title": pr["title"], "url": pr["url"], "author": pr["author"],
+                          "criticals": need, "replied": replied, "since": pr["gate"]["since"],
+                          "waiting_on": "security" if replied >= need and not g.get("signoff") else "author",
+                          "incomplete": bool(s and s["errors"])})
+    queue.sort(key=lambda q: (q["waiting_on"] != "security", q["since"]))
+    snap["health"].update({"in_flight": [{"branch": b, "what": w} for b, w in running.items()],
+                           "stuck": stuck, "crashed_runs": crashed})
+    snap["queue"] = queue
+    for pr in prs:
+        s = by_head.get(pr["head"])
         pr["scan"] = None if not s else {
             "verdict": s["verdict"], "at": s["scanned_at"], "cost_usd": s["metrics"]["llm_usd"],
             "to_final_s": s["metrics"].get("time_to_final_s"), "duration_s": s["metrics"]["duration_s"],
