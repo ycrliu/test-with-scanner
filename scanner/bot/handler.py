@@ -209,6 +209,7 @@ def scan(gh: GitHub, n: int, event_at: str | None = None) -> dict:
                "files_covered": len(entries) - len(uncovered),
                "llm_files_scanned": sum(1 for r in llm["routing"] if r["decision"] == "deep scan"),
                "llm_scan_calls": llm["usage"].get("scan_calls", 0),
+               "llm_fallbacks": llm["usage"].get("fallbacks", 0),
                **{f"findings_{s}": sum(1 for d in placed if d["severity"] == s) for s in ORDER}}
 
     # ---- carry over threads from earlier scans of this PR. A finding that is still

@@ -31,6 +31,32 @@ def load_scans() -> list[dict]:
     return sorted(scans, key=lambda s: s["scanned_at"])
 
 
+def load_gates() -> dict[int, dict]:
+    """Latest gate evaluation per PR number."""
+    gates = {}
+    for pk in aws.audit_all_pks():
+        records = [r["body"] for r in aws.audit_records(pk) if r["type"] == "GATE"]
+        if records:
+            gates[int(pk.rsplit("#", 1)[1])] = records[-1]
+    return gates
+
+
+def error_kind(message: str) -> str:
+    """Bucket a scan error by cause, for the failures panel."""
+    m = message.lower()
+    if "budget" in m or "too large" in m:
+        return "left unscanned for budget or size"
+    if "declined" in m:
+        return "model declined the request"
+    if "api error" in m or "rate limited" in m or "connection error" in m or "no parseable output" in m:
+        return "model API failure"
+    if "grype" in m or "base image" in m:
+        return "Grype / image scan"
+    if m.startswith("semgrep"):
+        return "Semgrep"
+    return "other"
+
+
 def percentile(values: list[float], p: float) -> float | None:
     """Nearest-rank percentile; None when there are no samples."""
     if not values:
@@ -47,7 +73,8 @@ def kpis(scans: list[dict]) -> list[dict]:
     def add(name, values, p, target, fmt):
         actual = percentile(values, p)
         rows.append({"name": f"{name} (p{p})", "target": f"≤ {fmt(target)}", "actual": "no data" if actual is None else fmt(actual),
-                     "ok": None if actual is None else actual <= target, "n": len(values)})
+                     "ok": None if actual is None else actual <= target, "n": len(values),
+                     "trend": values[-30:], "limit": target})
 
     secs = lambda v: f"{v:.0f}s" if v < 120 else f"{v / 60:.1f} min"
     usd = lambda v: f"${v:.2f}"
@@ -62,7 +89,8 @@ def kpis(scans: list[dict]) -> list[dict]:
     cov = sum(s["metrics"]["files_covered"] for s in covered) / files if files else None
     rows.append({"name": "Coverage of changed files", "target": f"≥ {slo['coverage']:.0%}",
                  "actual": "no data" if cov is None else f"{cov:.1%}", "ok": None if cov is None else cov >= slo["coverage"],
-                 "n": len(covered)})
+                 "n": len(covered), "limit": slo["coverage"],
+                 "trend": [s["metrics"]["files_covered"] / s["metrics"]["files"] for s in covered if s["metrics"]["files"]][-30:]})
     add("LLM cost per PR scan", cost, 95, slo["cost_usd"]["p95"], usd)
     add("LLM cost per PR scan", cost, 99, slo["cost_usd"]["p99"], usd)
     return rows
@@ -99,7 +127,23 @@ def snapshot(scans: list[dict]) -> dict:
     for s in scans:
         verdicts[s["verdict"]] = verdicts.get(s["verdict"], 0) + 1
     slo = config()["slo"]
+    now = time.time()
+    window = [s for s in scans if now - _epoch(s["scanned_at"]) <= slo["window_hours"] * 3600]
+    failed = [s for s in window if s["errors"]]
+    kinds: dict[str, int] = {}
+    for s in failed:
+        for k in {error_kind(e) for e in s["errors"]}:
+            kinds[k] = kinds.get(k, 0) + 1
+    clean = [s for s in scans if not s["errors"]]
     return {
+        "health": {"scans_window": len(window), "failed_window": len(failed),
+                   "error_rate": len(failed) / len(window) if window else 0.0,
+                   "last_ok_at": clean[-1]["scanned_at"] if clean else None,
+                   "last_scan_at": scans[-1]["scanned_at"] if scans else None,
+                   "llm_fallbacks": sum(s["metrics"].get("llm_fallbacks", 0) for s in window)},
+        "failures": {"kinds": kinds,
+                     "scans": [{"pr": s["pr"], "at": s["scanned_at"], "count": len(s["errors"]), "first": s["errors"][0][:220],
+                                "kinds": sorted({error_kind(e) for e in s["errors"]})} for s in reversed(failed[-8:])]},
         "totals": {"scans": len(scans), "prs": len(latest)},
         "kpis": kpis(scans),
         "paging": {"paging": page["paging"], "affected": page["slow"] + len(page["stuck"]), "total": page["total"],
