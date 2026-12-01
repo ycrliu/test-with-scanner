@@ -1,0 +1,20 @@
+{
+ "body": {
+  "S": "{\"author\":\"ycrliu\",\"base_sha\":\"6ffe2aa00b2a9160f0ad4c2462b7406d8ccc7568\",\"errors\":[],\"findings\":[{\"anchor\":\"http://127.0.0.1:8787. A local page (`scanner/dashboard/`) for the security team that owns the scanner, refreshing\",\"comment_id\":4747649120,\"comment_url\":\"https://github.com/ycrliu/test-with-scanner/pull/17#discussion_r4747649120\",\"compliance_rule\":null,\"confidence\":1.0,\"id\":\"0c4aaad26f\",\"inline\":true,\"line\":67,\"owasp\":null,\"path\":\"scanner/README.md\",\"remediation\":\"Requires a security-team stamp (CODEOWNERS).\",\"rule_id\":\"scanner-modified\",\"score\":10.0,\"severity\":\"critical\",\"source\":\"path-rule\",\"title\":\"This PR modifies the security scanner or CI configuration\"}],\"head_sha\":\"5c433c66383f282b20b2cf07bd248a23345d234a\",\"metrics\":{\"duration_s\":22.2,\"files\":5,\"files_covered\":5,\"findings_critical\":1,\"findings_high\":0,\"findings_low\":0,\"findings_medium\":0,\"llm_calls\":2,\"llm_files_scanned\":5,\"llm_s\":16.4,\"llm_scan_calls\":1,\"llm_usd\":0.156,\"reproducible_s\":1.8,\"time_to_deterministic_s\":47.2,\"time_to_final_s\":65.3},\"models\":{\"scan\":\"claude-opus-5-5\",\"triage\":\"claude-sonnet-5-5\"},\"pr\":17,\"repo\":\"ycrliu/test-with-scanner\",\"review_id\":6123173689,\"review_url\":\"https://github.com/ycrliu/test-with-scanner/pull/17#pullrequestreview-6123173689\",\"routing\":[{\"handling\":\"LLM: deep scan\",\"path\":\"scanner/README.md\",\"route\":\"scanner\"},{\"handling\":\"LLM: deep scan\",\"path\":\"scanner/bot/handler.py\",\"route\":\"scanner\"},{\"handling\":\"LLM: deep scan\",\"path\":\"scanner/dashboard/index.html\",\"route\":\"scanner\"},{\"handling\":\"LLM: deep scan\",\"path\":\"scanner/dashboard/server.py\",\"route\":\"scanner\"},{\"handling\":\"LLM: deep scan\",\"path\":\"scanner/observability.py\",\"route\":\"scanner\"}],\"scanned_at\":\"2026-12-01T00:46:59Z\",\"scanner_ref\":\"6ffe2aa00b2a9160f0ad4c2462b7406d8ccc7568\",\"summary_review_id\":6123173689,\"summary_review_url\":\"https://github.com/ycrliu/test-with-scanner/pull/17#pullrequestreview-6123173689\",\"verdict\":\"blocked\"}"
+ },
+ "hash": {
+  "S": "4481b0020162125fd70c05c84038937d0848addfffa337450be2a8e5942b71b8"
+ },
+ "pk": {
+  "S": "ycrliu/test-with-scanner#17"
+ },
+ "prev_hash": {
+  "S": "0000000000000000000000000000000000000000000000000000000000000000"
+ },
+ "sk": {
+  "S": "2026-12-01T00:46:59Z#0000#SCAN"
+ },
+ "type": {
+  "S": "SCAN"
+ }
+}
