@@ -1,0 +1,20 @@
+{
+ "body": {
+  "S": "{\"critical_findings\":[\"0c4aaad26f\"],\"evaluated_at\":\"2026-12-01T01:04:04Z\",\"head_sha\":\"5c433c66383f282b20b2cf07bd248a23345d234a\",\"passed\":true,\"rejected\":[],\"replied\":[\"0c4aaad26f\"],\"signoff\":{\"at\":\"2026-12-01T01:02:25Z\",\"by\":\"rl59149\",\"commit\":\"5c433c6\",\"url\":\"https://github.com/ycrliu/test-with-scanner/pull/17#pullrequestreview-6123321306\"},\"stale_approval\":null,\"sticky_comment_id\":7296732978}"
+ },
+ "hash": {
+  "S": "d24bd515cae8e1ff2162b70c7b2c752dd042f13703100d762dffc29dd2a44841"
+ },
+ "pk": {
+  "S": "ycrliu/test-with-scanner#17"
+ },
+ "prev_hash": {
+  "S": "bb4452e9924a86a063a7beab5c8b7c6387936844be40346386ba2897379492e0"
+ },
+ "sk": {
+  "S": "2026-12-01T01:04:04Z#0003#GATE"
+ },
+ "type": {
+  "S": "GATE"
+ }
+}
