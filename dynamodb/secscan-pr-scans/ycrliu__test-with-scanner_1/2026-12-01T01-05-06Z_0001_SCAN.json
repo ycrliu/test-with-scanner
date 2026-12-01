@@ -1,0 +1,20 @@
+{
+ "body": {
+  "S": "{\"author\":\"ycrliu\",\"base_sha\":\"d8f827d61c723df02208564d758712e53c3fa547\",\"errors\":[],\"findings\":[],\"head_sha\":\"efe8ae627bbd65caa0e691be6f2be44bd7be4529\",\"metrics\":{\"duration_s\":4.0,\"files\":1,\"files_covered\":1,\"findings_critical\":0,\"findings_high\":0,\"findings_low\":0,\"findings_medium\":0,\"llm_calls\":0,\"llm_fallbacks\":0,\"llm_files_scanned\":0,\"llm_scan_calls\":0,\"llm_usd\":0.0,\"reproducible_s\":0.0,\"time_to_deterministic_s\":34.9,\"time_to_final_s\":36.4},\"models\":null,\"pr\":1,\"repo\":\"ycrliu/test-with-scanner\",\"review_id\":6120868292,\"review_url\":\"https://github.com/ycrliu/test-with-scanner/pull/1#pullrequestreview-6120868292\",\"routing\":[{\"handling\":\"auto-approved (docs)\",\"path\":\"docs/self-hosting/backups.md\",\"route\":\"docs\"}],\"scanned_at\":\"2026-12-01T01:05:06Z\",\"scanner_ref\":\"d8f827d61c723df02208564d758712e53c3fa547\",\"summary_review_id\":6120868292,\"summary_review_url\":\"https://github.com/ycrliu/test-with-scanner/pull/1#pullrequestreview-6120868292\",\"verdict\":\"auto-approved\"}"
+ },
+ "hash": {
+  "S": "c36d673a6d80b3380d746026e6ed06513ac2b091b0230ca33a7150123a4483c1"
+ },
+ "pk": {
+  "S": "ycrliu/test-with-scanner#1"
+ },
+ "prev_hash": {
+  "S": "d335e60a24d0f41592613d662aa834074398b8d0cd7879a70c9c914ecda43ad2"
+ },
+ "sk": {
+  "S": "2026-12-01T01:05:06Z#0001#SCAN"
+ },
+ "type": {
+  "S": "SCAN"
+ }
+}
