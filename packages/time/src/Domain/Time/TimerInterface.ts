@@ -10,6 +10,7 @@ export interface TimerInterface {
   getUTCDateNHoursAhead(n: number): Date
   getUTCDateNSecondsAhead(n: number): Date
   getUTCDateNMinutesAgo(n: number): Date
+  getUTCDateNMinutesAhead(n: number): Date
   convertDateToMilliseconds(date: Date): number
   convertDateToMicroseconds(date: Date): number
   convertDateToISOString(date: Date): string
