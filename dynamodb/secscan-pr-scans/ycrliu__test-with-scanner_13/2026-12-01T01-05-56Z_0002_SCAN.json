@@ -1,0 +1,20 @@
+{
+ "body": {
+  "S": "{\"author\":\"ycrliu\",\"base_sha\":\"d8f827d61c723df02208564d758712e53c3fa547\",\"errors\":[],\"findings\":[{\"anchor\":\"\",\"comment_id\":4747243465,\"comment_url\":\"https://github.com/ycrliu/test-with-scanner/pull/13#discussion_r4747243465\",\"compliance_rule\":\"INFRA-001\",\"confidence\":0.85,\"id\":\"83d77e2bf1\",\"inline\":true,\"line\":4,\"owasp\":\"A05:2021-Security Misconfiguration\",\"path\":\"infra/terraform/files_bucket.tf\",\"remediation\":\"Restore `aws_s3_bucket_public_access_block.files` with block_public_acls, block_public_policy, ignore_public_acls and restrict_public_buckets all set to true. If public delivery is needed, serve through the CDN with origin access control instead.\",\"rule_id\":\"INFRA-001\",\"score\":8.5,\"severity\":\"critical\",\"source\":\"llm\",\"title\":\"Public access block removed from the files bucket holding users' encrypted uploads\"},{\"anchor\":\"status = \\\"Suspended\\\"\",\"comment_id\":4747243471,\"comment_url\":\"https://github.com/ycrliu/test-with-scanner/pull/13#discussion_r4747243471\",\"compliance_rule\":null,\"confidence\":1.0,\"id\":\"9115121932\",\"inline\":true,\"line\":19,\"owasp\":\"A05:2021 Security Misconfiguration\",\"path\":\"infra/terraform/files_bucket.tf\",\"remediation\":\"\",\"rule_id\":\"tf-s3-versioning-disabled\",\"score\":2.5,\"severity\":\"low\",\"source\":\"semgrep\",\"title\":\"Bucket versioning is disabled; accidental deletes and overwrites are unrecoverable\"},{\"anchor\":\"resource \\\"aws_s3_bucket\\\" \\\"revisions_backup\\\" {\",\"comment_id\":4747243482,\"comment_url\":\"https://github.com/ycrliu/test-with-scanner/pull/13#discussion_r4747243482\",\"compliance_rule\":null,\"confidence\":0.5,\"id\":\"4b75018db9\",\"inline\":true,\"line\":1,\"owasp\":\"A05:2021-Security Misconfiguration\",\"path\":\"infra/terraform/revisions_backup.tf\",\"remediation\":\"Add `aws_s3_bucket_versioning.revisions_backup` with status \\\"Enabled\\\". Add a `noncurrent_version_expiration` to the lifecycle rule so old versions still age out under the 90-day retention.\",\"rule_id\":\"llm-review\",\"score\":1.2,\"severity\":\"low\",\"source\":\"llm\",\"title\":\"New revisions backup bucket holds user data but has no versioning\"}],\"head_sha\":\"6225a616df4572f7b6a72a09bc34f16266638fce\",\"metrics\":{\"duration_s\":21.7,\"files\":2,\"files_covered\":2,\"findings_critical\":1,\"findings_high\":0,\"findings_low\":2,\"findings_medium\":0,\"llm_calls\":2,\"llm_fallbacks\":0,\"llm_files_scanned\":2,\"llm_s\":16.3,\"llm_scan_calls\":1,\"llm_usd\":0.0525,\"reproducible_s\":2.0,\"time_to_deterministic_s\":42.7,\"time_to_final_s\":60.6},\"models\":{\"scan\":\"claude-opus-5-5\",\"triage\":\"claude-sonnet-5-5\"},\"pr\":13,\"repo\":\"ycrliu/test-with-scanner\",\"review_id\":6122712242,\"review_url\":\"https://github.com/ycrliu/test-with-scanner/pull/13#pullrequestreview-6122712242\",\"routing\":[{\"handling\":\"LLM: deep scan\",\"path\":\"infra/terraform/files_bucket.tf\",\"route\":\"infra\"},{\"handling\":\"LLM: deep scan\",\"path\":\"infra/terraform/revisions_backup.tf\",\"route\":\"infra\"}],\"scanned_at\":\"2026-12-01T01:05:56Z\",\"scanner_ref\":\"d8f827d61c723df02208564d758712e53c3fa547\",\"summary_review_id\":6122712242,\"summary_review_url\":\"https://github.com/ycrliu/test-with-scanner/pull/13#pullrequestreview-6122712242\",\"verdict\":\"blocked\"}"
+ },
+ "hash": {
+  "S": "cb6166475795523f5893df5208582ade8cecae3a90e5ec93cf17a2543d373184"
+ },
+ "pk": {
+  "S": "ycrliu/test-with-scanner#13"
+ },
+ "prev_hash": {
+  "S": "57fb3df0743468c851d019e7e680b008838150ca57ce80fb61b0a73246a83931"
+ },
+ "sk": {
+  "S": "2026-12-01T01:05:56Z#0002#SCAN"
+ },
+ "type": {
+  "S": "SCAN"
+ }
+}
