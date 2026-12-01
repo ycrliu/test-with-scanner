@@ -10,6 +10,7 @@ merge gate.
 """
 from __future__ import annotations
 
+import calendar
 import json
 import os
 import re
@@ -37,7 +38,7 @@ def handler(event: dict, _ctx) -> dict:
     gh = GitHub(aws.get_secret("github-token"), repo, dry_run=event.get("dry_run", False))
     if name in ("pull_request", "pull_request_target"):
         if payload["action"] in ("opened", "synchronize", "reopened", "ready_for_review"):
-            return scan(gh, payload["pull_request"]["number"])
+            return scan(gh, payload["pull_request"]["number"], event_at=payload["pull_request"].get("updated_at"))
     elif name == "pull_request_review":
         return gate(gh, payload["pull_request"]["number"])
     return {"ignored": f"{name}/{payload.get('action')}"}
@@ -49,8 +50,11 @@ def _pk(gh: GitHub, n: int) -> str:
 
 # =========================================================================== scan
 
-def scan(gh: GitHub, n: int) -> dict:
+def scan(gh: GitHub, n: int, event_at: str | None = None) -> dict:
     t0 = time.time()
+    # KPIs are measured from the PR event, not from when this function started, so
+    # queueing and cold-start time count against the SLO.
+    t_event = calendar.timegm(time.strptime(event_at, "%Y-%m-%dT%H:%M:%SZ")) if event_at else None
     cfg = config()
     pr = gh.pr(n)
     head, base, author = pr["head"]["sha"], pr["base"]["sha"], pr["user"]["login"]
@@ -103,6 +107,13 @@ def scan(gh: GitHub, n: int) -> dict:
     findings = [Finding.from_dict(d) for d in repro["findings"]]
     errors += repro["errors"]
     timings["reproducible_s"] = round(time.time() - t, 1)
+    if t_event:
+        timings["time_to_deterministic_s"] = round(time.time() - t_event, 1)
+    # The deterministic result is visible on the PR as soon as it exists; the LLM review follows.
+    det = {s: sum(1 for f in findings if f.severity == s) for s in ORDER}
+    gh.set_status(head, "pending", "Deterministic checks done ("
+                  + (", ".join(f"{v} {k}" for k, v in det.items() if v) or "no findings") + "); LLM review running",
+                  cfg["status_context"])
 
     # ---- path rules owned by the bot
     scanner_files = [e for e in text_entries if e["route"] == "scanner"]
@@ -185,8 +196,16 @@ def scan(gh: GitHub, n: int) -> dict:
     auto = all(e["handling"].startswith(("auto-approved", "deleted")) for e in entries)
     verdict = "blocked" if crit else "incomplete" if errors else "comments" if placed else "auto-approved" if auto else "lgtm"
 
+    # Coverage: a changed file is covered when it was analysed the way it was routed.
+    # A path named in a scan error is not; an error with no path taints every analysed file.
+    analysed = [e["path"] for e in entries if not e["handling"].startswith(("auto-approved", "deleted"))]
+    uncovered = {e["path"] for e in entries if e["handling"].startswith("not analysed")}
+    for err in errors:
+        named = [p for p in analysed if err.startswith(p + ":")]
+        uncovered |= set(named or analysed)
     metrics = {"duration_s": round(time.time() - t0, 1), **timings, "llm_usd": llm["usage"].get("usd", 0.0),
                "llm_calls": llm["usage"].get("calls", 0), "files": len(entries),
+               "files_covered": len(entries) - len(uncovered),
                "llm_files_scanned": sum(1 for r in llm["routing"] if r["decision"] == "deep scan"),
                "llm_scan_calls": llm["usage"].get("scan_calls", 0),
                **{f"findings_{s}": sum(1 for d in placed if d["severity"] == s) for s in ORDER}}
@@ -251,6 +270,9 @@ def scan(gh: GitHub, n: int) -> dict:
     if gh.dry_run:
         print(f"\n[dry-run] verdict={verdict} metrics={metrics}")
         return {"verdict": verdict, "metrics": metrics, "findings": placed}
+    metrics["duration_s"] = round(time.time() - t0, 1)
+    if t_event:
+        metrics["time_to_final_s"] = round(time.time() - t_event, 1)
     record = aws.audit_append(_pk(gh, n), "SCAN", {
         "pr": n, "repo": gh.repo, "head_sha": head, "base_sha": base, "author": author, "scanned_at": aws.now_iso(),
         "verdict": verdict, "findings": [{k: v for k, v in d.items() if k not in ("detail",)} for d in placed],

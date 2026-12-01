@@ -80,3 +80,15 @@ intel:
   watchlist:
     npm: ["axios", "express", "jsonwebtoken", "minimist", "nanoid", "cookie", "lodash"]
     PyPI: []
+
+# --- Observability: KPIs and SLOs (scanner/observability.py renders the dashboard) ---
+slo:
+  time_to_deterministic_s: {p99: 300}          # PR event -> deterministic result visible on the PR
+  time_to_final_s: {p95: 600, p99: 900}        # PR event -> review posted
+  coverage: 0.99                               # share of changed files analysed as routed
+  cost_usd: {p95: 0.10, p99: 1.00}             # LLM spend per PR scan
+  # Paging: the security on-call is paged when, in the window, more than `page_fraction`
+  # of PR scans took longer than `slow_s` (or never produced a result).
+  slow_s: 1800
+  page_fraction: 0.10
+  window_hours: 24

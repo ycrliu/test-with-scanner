@@ -198,8 +198,10 @@ FUNCTION_SECRETS = {
     "scanning-bot": {"github-token"},
     "per-pr-analysis": {"anthropic-api-key"},
     "reproducible-analysis": set(),
+    "slo-monitor": {"pager-token"},   # the alarm can page; it cannot comment on or gate PRs in production
 }
-_SECRET_ENV = {"github-token": "GITHUB_TOKEN", "anthropic-api-key": "ANTHROPIC_API_KEY"}
+# The mock pager opens a GitHub issue, so in the demo its token is the GitHub token too.
+_SECRET_ENV = {"github-token": "GITHUB_TOKEN", "anthropic-api-key": "ANTHROPIC_API_KEY", "pager-token": "GITHUB_TOKEN"}
 
 
 def get_secret(name: str) -> str:
@@ -221,6 +223,8 @@ def _handler(name: str):
         from scanner.llm.handler import handler
     elif name == "reproducible-analysis":
         from scanner.reproducible.task import handler
+    elif name == "slo-monitor":
+        from scanner.observability import monitor_handler as handler
     else:
         raise KeyError(name)
     return handler

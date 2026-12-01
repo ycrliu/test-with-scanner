@@ -41,6 +41,19 @@ class GitHub:
     def pr(self, n: int) -> dict:
         return self._req("GET", f"/pulls/{n}").json()
 
+    def open_prs(self) -> list:
+        return self._get_all("/pulls?state=open")
+
+    def issues(self, state: str = "open") -> list:
+        return [i for i in self._get_all(f"/issues?state={state}") if "pull_request" not in i]
+
+    def create_issue(self, title: str, body: str) -> dict:
+        return self._write("POST", "/issues", {"title": title, "body": body})
+
+    def close_issue(self, number: int, comment: str) -> dict:
+        self._write("POST", f"/issues/{number}/comments", {"body": comment})
+        return self._write("PATCH", f"/issues/{number}", {"state": "closed"})
+
     def pr_files(self, n: int) -> list:
         return self._get_all(f"/pulls/{n}/files")
 

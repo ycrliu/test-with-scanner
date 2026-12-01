@@ -6,6 +6,8 @@ EventBridge schedule -> ECS). Used by GitHub Actions and by hand.
   python -m scanner.runtime scan  --repo o/r --pr 3 [--dry-run]
   python -m scanner.runtime gate  --repo o/r --pr 3
   python -m scanner.runtime kpis                    # KPIs / SLOs from the audit table
+  python -m scanner.runtime dashboard               # write DASHBOARD.md into the mock AWS state dir
+  python -m scanner.runtime monitor --repo o/r      # evaluate the paging rule (opens / closes the page issue)
   python -m scanner.runtime verify                  # verify every audit hash chain
 """
 from __future__ import annotations
@@ -50,7 +52,7 @@ def _main_packages() -> list[list[str]]:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["webhook", "cron", "scan", "gate", "kpis", "verify"])
+    ap.add_argument("command", choices=["webhook", "cron", "scan", "gate", "kpis", "verify", "dashboard", "monitor"])
     ap.add_argument("--repo")
     ap.add_argument("--pr", type=int)
     ap.add_argument("--dry-run", action="store_true")
@@ -70,6 +72,19 @@ def main():
                 "action": "synchronize", "repository": {"full_name": args.repo}, "pull_request": {"number": args.pr}}})
             if args.dry_run:
                 result = {k: v for k, v in result.items() if k != "findings"}
+        elif args.command == "dashboard":
+            from scanner import observability
+
+            repo = args.repo or os.environ.get("GITHUB_REPOSITORY")
+            text = observability.write_dashboard(repo)
+            summary = os.environ.get("GITHUB_STEP_SUMMARY")
+            if summary:  # the SLO table also shows on the workflow run page
+                with open(summary, "a") as fh:
+                    fh.write(text.split("## Time to final result")[0].split("## LLM cost per scan")[0])
+            print(text.split("## Paging rule")[0])
+            return
+        elif args.command == "monitor":
+            result = aws.invoke_lambda("slo-monitor", {"repo": args.repo or os.environ["GITHUB_REPOSITORY"], "dry_run": args.dry_run})
         elif args.command == "verify":
             result = {pk: aws.audit_verify(pk) for pk in aws.audit_all_pks()}
             for pk, (ok, count) in result.items():
