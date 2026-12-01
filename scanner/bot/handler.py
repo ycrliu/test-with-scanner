@@ -25,7 +25,7 @@ from scanner.github import GitHub
 GATE_MARKER = "<!-- secscan:gate -->"
 ICON = {"critical": "🔴", "high": "🟠", "medium": "🟡", "low": "🔵"}
 ORDER = ["critical", "high", "medium", "low"]
-SOURCE = {"cve": "Dependency intel", "image": "Base-image intel", "secrets": "Secrets scan", "semgrep": "Semgrep",
+SOURCE = {"grype": "Grype CVE scan", "cve": "Dependency intel", "image": "Base-image intel", "secrets": "Secrets scan", "semgrep": "Semgrep",
           "llm": "LLM review", "path-rule": "Path rule", "integrity": "Scanner integrity"}
 INJECTION = re.compile(
     r"(?i)(ignore|disregard|forget)\b.{0,40}\b(previous|prior|above|all)\b.{0,20}\binstructions"
@@ -106,6 +106,7 @@ def scan(gh: GitHub, n: int, event_at: str | None = None) -> dict:
          "added": e["added"], "semgrep": e["handling"] == "semgrep + LLM"} for e in text_entries]})
     findings = [Finding.from_dict(d) for d in repro["findings"]]
     errors += repro["errors"]
+    notes += repro.get("notes", [])
     timings["reproducible_s"] = round(time.time() - t, 1)
     if t_event:
         timings["time_to_deterministic_s"] = round(time.time() - t_event, 1)
