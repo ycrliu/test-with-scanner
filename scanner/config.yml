@@ -74,6 +74,12 @@ context:
     - "src/Bootstrap/Service.ts"
 
 # --- 1. Reproducible analysis ---------------------------------------------------
+grype:
+  # Base images are only pulled for scanning from these registries. The image reference
+  # comes from the PR, so anything else is left unpulled (and fails the catalogue check).
+  image_registries: ["docker.io", "cgr.dev", "ghcr.io", "public.ecr.aws"]
+  max_rows: 12   # vulnerabilities listed per comment, most severe first
+
 intel:
   # Packages the hourly cron keeps warm in the threat-intel bucket, in addition
   # to everything pinned on main.

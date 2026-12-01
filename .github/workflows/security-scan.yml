@@ -50,6 +50,21 @@ jobs:
             reqs=scanner/requirements-gate.txt
           fi
           pip install -q -r "$reqs"
+      # Grype (CVE scanner for changed packages and base images). Full scans only.
+      # Version and install script are pinned; the script verifies the release checksum.
+      - name: Install Grype
+        if: github.event_name == 'pull_request_target'
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/anchore/grype/v0.122.1/install.sh | sh -s -- -b "$HOME/.local/bin" v0.122.1
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "GRYPE_DB_DAY=$(date -u +%F)" >> "$GITHUB_ENV"
+      - name: Cache Grype vulnerability database
+        if: github.event_name == 'pull_request_target'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/grype
+          key: grype-db-${{ env.GRYPE_DB_DAY }}
+          restore-keys: grype-db-
       - name: Invoke scanning bot
         env:
           GITHUB_TOKEN: ${{ github.token }}

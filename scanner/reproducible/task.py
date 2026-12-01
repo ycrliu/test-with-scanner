@@ -8,9 +8,14 @@ Two modes:
 The same input always produces the same findings: results depend only on the PR
 content, the rules on main, and the intel snapshot in S3.
 
-Vendor feeds are mocked: advisories come from the public OSV.dev API (standing in
-for Socket/Snyk) and the image catalogue from a fixture (standing in for
-Wiz/Chainguard). This task holds no GitHub or model credentials.
+CVE scanning is done by Grype (Anchore): changed packages are handed to it as a
+CycloneDX SBOM, and base images on changed FROM lines are pulled from an
+allow-listed registry and scanned. Nothing from the PR is executed.
+
+Vendor feeds are mocked: the approved-image catalogue is a fixture (standing in
+for Wiz/Chainguard), and the public OSV.dev API (standing in for Socket/Snyk)
+feeds the first-seen notice and is the fallback when Grype is not installed.
+This task holds no GitHub or model credentials.
 """
 from __future__ import annotations
 
@@ -35,14 +40,27 @@ OSV = "https://api.osv.dev/v1/query"
 def handler(event: dict, _ctx) -> dict:
     if event["mode"] == "cron":
         return refresh_intel(event.get("packages", []))
-    findings, errors = [], []
-    for name, stage in (("dependencies", scan_dependencies), ("images", scan_images),
-                        ("secrets", scan_secrets), ("semgrep", scan_semgrep)):
+    files = event["files"]
+    findings, errors, notes = [], [], []
+
+    def stage(name, fn):
         try:
-            findings += stage(event["files"])
+            return fn()
         except Exception as e:  # fail closed: the bot blocks the PR on any stage error
             errors.append(f"{name}: {type(e).__name__}: {e}")
-    return {"findings": [f.to_dict() for f in findings], "errors": errors}
+            return None
+
+    pins = stage("dependencies", lambda: changed_pins(files)) or []
+    grype = stage("grype", lambda: scan_grype(files, pins))
+    grype_did_packages = bool(grype and grype["packages_scanned"])
+    if grype:
+        findings += grype["findings"]
+        errors += grype["errors"]
+        notes += grype["notes"]
+    findings += stage("dependencies", lambda: scan_dependencies(pins, report_vulns=not grype_did_packages)) or []
+    for name, fn in (("images", scan_images), ("secrets", scan_secrets), ("semgrep", scan_semgrep)):
+        findings += stage(name, lambda fn=fn: fn(files)) or []
+    return {"findings": [f.to_dict() for f in findings], "errors": errors, "notes": notes}
 
 
 # --------------------------------------------------------------------------- intel refresh
@@ -181,8 +199,10 @@ def _yarn_lock_deps(text: str) -> dict[str, tuple[str, int]]:
     return out
 
 
-def scan_dependencies(files: list[dict]) -> list[Finding]:
-    findings = []
+def changed_pins(files: list[dict]) -> list[dict]:
+    """Every dependency this PR introduces or re-versions: {eco, pkg, spec, version, path, line}.
+    `version` is None when the spec does not resolve through the registry."""
+    pins = []
     for f in files:
         name = f["path"].rsplit("/", 1)[-1]
         if name == "package.json":
@@ -196,19 +216,30 @@ def scan_dependencies(files: list[dict]) -> list[Finding]:
         base, head = parse(f.get("base") or ""), parse(f.get("head") or "")
         for key, (spec, line) in head.items():
             if key in base and base[key][0] == spec:
-                continue  # only dependencies this PR introduces or changes
-            pkg = key.rsplit("@", 1)[0] if name == "yarn.lock" else key
+                continue
             if spec.startswith("workspace:") or spec in ("*", "latest"):
                 continue
+            pkg = key.rsplit("@", 1)[0] if name == "yarn.lock" else key
             m = _SPEC_VERSION.match(spec)
-            if not m:
-                findings.append(Finding(
-                    source="cve", rule_id="dependency-non-registry-source", severity="critical", path=f["path"], line=line,
-                    title=f"`{pkg}` is installed from a non-registry source", compliance_rule="SUPPLY-001",
-                    detail=f"`{pkg}: {spec}` does not resolve through the registry, so it has no advisory coverage, no provenance and can change under us.",
-                    remediation="Depend on a published registry version (or the internal mirror)."))
-                continue
-            findings += _check_package(eco, pkg, m.group(1), f["path"], line)
+            pins.append({"eco": eco, "pkg": pkg, "spec": spec, "version": m.group(1) if m else None,
+                         "path": f["path"], "line": line})
+    return pins
+
+
+def scan_dependencies(pins: list[dict], report_vulns: bool = True) -> list[Finding]:
+    """Registry-source check and first-seen notice for each changed dependency, plus
+    OSV-based vulnerability findings when Grype did not cover the packages."""
+    findings = []
+    for p in pins:
+        if p["version"] is None:
+            findings.append(Finding(
+                source="cve", rule_id="dependency-non-registry-source", severity="critical", path=p["path"], line=p["line"],
+                title=f"`{p['pkg']}` is installed from a non-registry source", compliance_rule="SUPPLY-001",
+                detail=f"`{p['pkg']}: {p['spec']}` does not resolve through the registry, so it has no advisory coverage, no provenance and can change under us.",
+                remediation="Depend on a published registry version (or the internal mirror)."))
+            continue
+        findings += [f for f in _check_package(p["eco"], p["pkg"], p["version"], p["path"], p["line"])
+                     if report_vulns or f.rule_id == "first-seen-dependency"]
     return findings
 
 
@@ -252,6 +283,137 @@ def _check_package(eco: str, pkg: str, version: str, path: str, line: int) -> li
             title=f"`{pkg}` is new to the monorepo",
             detail=f"First time `{pkg}` appears in the threat-intel store. It has been added to the hourly watch list ({len(doc['advisories'])} historical advisories on record).",
             remediation="Confirm the package is maintained and that an already-approved dependency doesn't cover the same need."))
+    return out
+
+
+# --------------------------------------------------------------------------- grype
+
+GRYPE_SEVERITY = {"Critical": "critical", "High": "high", "Medium": "medium", "Low": "low", "Negligible": "low"}
+_SEV_ORDER = ["low", "medium", "high", "critical"]
+_IMAGE_REF = re.compile(r"^[a-z0-9][a-z0-9._/:@-]{0,200}$")
+_FROM = re.compile(r"^\s*FROM\s+(?:--platform=\S+\s+)?(\S+)", re.I)
+
+
+def _grype_bin() -> str | None:
+    cand = Path(sys.executable).parent / "grype"
+    return str(cand) if cand.exists() else shutil.which("grype")
+
+
+def _run_grype(binary: str, target: str) -> dict:
+    proc = subprocess.run([binary, target, "-o", "json", "-q"], capture_output=True, text=True, timeout=420)
+    if proc.returncode != 0:
+        raise RuntimeError(f"grype failed on {target.split(':', 1)[0]} target: {proc.stderr.strip()[-300:]}")
+    return json.loads(proc.stdout)
+
+
+def _purl(eco: str, pkg: str, version: str) -> str:
+    kind = {"npm": "npm", "PyPI": "pypi"}[eco]
+    name = pkg.lower() if eco == "PyPI" else pkg
+    return f"pkg:{kind}/{name.replace('@', '%40')}@{version}"
+
+
+def _matches(doc: dict) -> list[dict]:
+    """Grype matches, flattened and de-duplicated: one row per package and vulnerability."""
+    rows, seen = [], set()
+    for m in doc.get("matches", []):
+        v, a = m["vulnerability"], m["artifact"]
+        cve = next((r["id"] for r in m.get("relatedVulnerabilities", []) if r["id"].startswith("CVE-")), None)
+        vid = v["id"] if v["id"].startswith("CVE-") else (cve or v["id"])
+        key = (a["name"], a["version"], vid)
+        if key in seen:
+            continue
+        seen.add(key)
+        fix = (v.get("fix") or {})
+        rows.append({"pkg": a["name"], "version": a["version"], "type": a.get("type", ""), "id": vid, "purl": a.get("purl", ""),
+                     # An unrated vulnerability is treated as High: err on the side of caution.
+                     "severity": GRYPE_SEVERITY.get(v.get("severity", ""), "high"),
+                     "fix": ", ".join(fix.get("versions") or []) or ("none yet" if fix.get("state") != "wont-fix" else "won't fix"),
+                     "summary": (v.get("description") or "").split("\n")[0][:110],
+                     "url": v.get("dataSource") or (v.get("urls") or [""])[0]})
+    return sorted(rows, key=lambda r: (-_SEV_ORDER.index(r["severity"]), r["pkg"], r["id"]))
+
+
+def _counts(rows: list[dict]) -> str:
+    return ", ".join(f"{n} {s}" for s in reversed(_SEV_ORDER) if (n := sum(1 for r in rows if r["severity"] == s)))
+
+
+def scan_grype(files: list[dict], pins: list[dict]) -> dict:
+    """Grype over the packages this PR adds or re-versions and the base images on its
+    changed FROM lines. Returns findings, errors, notes and whether packages were scanned."""
+    out = {"findings": [], "errors": [], "notes": [], "packages_scanned": False}
+    cfg = config()["grype"]
+    pins = [p for p in pins if p["version"]]
+    images = []
+    for f in files:
+        if f["path"].rsplit("/", 1)[-1].startswith("Dockerfile"):
+            for i, l in enumerate((f.get("head") or "").splitlines(), 1):
+                m = _FROM.match(l)
+                if m and i in f["added"] and m.group(1).lower() != "scratch":
+                    images.append((m.group(1), f["path"], i))
+    if not pins and not images:
+        return out
+    binary = _grype_bin()
+    if not binary:
+        if images:
+            out["errors"] += [f"{path}: base image `{ref}` not scanned (Grype is not installed)" for ref, path, _ in images]
+        if pins:
+            out["notes"].append("Grype is not installed here; package vulnerabilities come from the stored OSV advisories instead.")
+        return out
+
+    descriptor = None
+    if pins:
+        with tempfile.TemporaryDirectory() as tmp:
+            bom = Path(tmp) / "changed-packages.cdx.json"
+            bom.write_text(json.dumps({"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1, "components": [
+                {"type": "library", "name": p["pkg"], "version": p["version"], "purl": _purl(p["eco"], p["pkg"], p["version"])}
+                for p in pins]}))
+            doc = _run_grype(binary, f"sbom:{bom}")
+        descriptor = doc.get("descriptor")
+        out["packages_scanned"] = True
+        rows = _matches(doc)
+        for p in pins:
+            mine = [r for r in rows if r["pkg"].lower() == p["pkg"].lower() and r["version"] == p["version"]]
+            if not mine:
+                continue
+            table = "\n".join(f"| [{r['id']}]({r['url']}) | {r['severity'].title()} | {r['fix']} | {r['summary']} |" for r in mine[:cfg["max_rows"]])
+            more = f"\n\n…and {len(mine) - cfg['max_rows']} more." if len(mine) > cfg["max_rows"] else ""
+            fixes = [x for r in mine for x in r["fix"].split(", ") if re.match(r"^\d", x)]
+            out["findings"].append(Finding(
+                source="grype", rule_id="grype-package", severity=mine[0]["severity"], path=p["path"], line=p["line"],
+                title=f"`{p['pkg']}@{p['version']}` has {len(mine)} known vulnerabilit{'y' if len(mine) == 1 else 'ies'} ({_counts(mine)})",
+                detail="| Vulnerability | Severity | Fixed in | Summary |\n|---|---|---|---|\n" + table + more,
+                remediation=(f"Upgrade to `{max(fixes, key=_vkey)}` or later." if fixes else "No fixed version is published; pick a different package."),
+                owasp="A06:2021 Vulnerable and Outdated Components"))
+
+    for ref, path, line in dict.fromkeys(images):
+        registry = ref.split("/", 1)[0] if "/" in ref and ("." in ref.split("/", 1)[0] or ":" in ref.split("/", 1)[0]) else "docker.io"
+        if "$" in ref:
+            out["notes"].append(f"`{path}`: base image `{ref}` is set by a build argument and was not scanned by Grype.")
+            continue
+        if not _IMAGE_REF.match(ref) or registry not in cfg["image_registries"]:
+            # The reference is a string the PR author chose: only pull from registries we trust.
+            out["notes"].append(f"`{path}`: base image `{ref}` is not from an allow-listed registry and was not pulled for scanning.")
+            continue
+        try:
+            doc = _run_grype(binary, f"registry:{ref}")
+        except Exception as e:
+            out["errors"].append(f"{path}: base image `{ref}` not scanned ({type(e).__name__}: {e})")
+            continue
+        descriptor = descriptor or doc.get("descriptor")
+        rows = _matches(doc)
+        if not rows:
+            continue
+        table = "\n".join(f"| `{r['pkg']}` {r['version']} ({r['type']}) | [{r['id']}]({r['url']}) | {r['severity'].title()} | {r['fix']} |" for r in rows[:cfg["max_rows"]])
+        more = f"\n\n…and {len(rows) - cfg['max_rows']} more; the table shows the most severe." if len(rows) > cfg["max_rows"] else ""
+        out["findings"].append(Finding(
+            source="grype", rule_id="grype-image", severity=rows[0]["severity"], path=path, line=line,
+            title=f"Base image `{ref}` has {len(rows)} known vulnerabilities ({_counts(rows)})",
+            detail="| Package | Vulnerability | Severity | Fixed in |\n|---|---|---|---|\n" + table + more,
+            remediation="Move to a current, approved base image tag and rebuild.",
+            owasp="A06:2021 Vulnerable and Outdated Components"))
+    if descriptor:
+        built = ((descriptor.get("db") or {}).get("status") or descriptor.get("db") or {}).get("built", "unknown")
+        out["notes"].append(f"CVE scan: Grype {descriptor.get('version', '?')}, vulnerability database built {str(built)[:10]}.")
     return out
 
 

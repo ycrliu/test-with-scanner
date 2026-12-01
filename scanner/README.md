@@ -21,8 +21,11 @@ real model calls.
 1. **Bot** reads the diff over the API (PR code is never checked out or run) and routes each file by path (`config.yml`):
    docs / static / comment-only changes are auto-approved; dependency manifests and Dockerfiles go to reproducible
    analysis; app and infra code goes to Semgrep and the LLM.
-2. **Reproducible analysis** runs the dependency check against the stored intel snapshot, the base-image
-   check, the secrets scan and Semgrep. No model, no GitHub credential.
+2. **Reproducible analysis** runs Grype over the packages the PR adds or re-versions (as a CycloneDX SBOM) and over
+   base images on changed `FROM` lines (pulled from allow-listed registries only), then the approved-image
+   catalogue check, the secrets scan and Semgrep. No model, no GitHub credential. Grype's findings are posted like
+   any other; a Critical blocks. Without Grype installed, package CVEs fall back to stored OSV advisories and an
+   unscanned image is a scan error.
 3. **LLM analysis**: Prompt 1 (triage, `claude-sonnet-5-5`) picks the files worth a deep look and writes its own summary
    of the change. Prompt 2 (scan, `claude-opus-5-5`) reviews all selected files in **one call**, together with the
    unchanged wiring files of each touched package (`context.wiring_files`) as read-only context, against general
