@@ -1,0 +1,20 @@
+{
+ "body": {
+  "S": "{\"author\":\"ycrliu\",\"base_sha\":\"e75b2a7400d35ed63f6dbc96738e130dabfb1c59\",\"errors\":[],\"findings\":[{\"anchor\":\"FROM node:16-alpine\",\"comment_id\":4747415690,\"comment_url\":\"https://github.com/ycrliu/test-with-scanner/pull/15#discussion_r4747415690\",\"compliance_rule\":\"SUPPLY-001\",\"confidence\":1.0,\"id\":\"e234127bf8\",\"inline\":true,\"line\":1,\"owasp\":null,\"path\":\"packages/analytics/Dockerfile\",\"remediation\":\"Use an approved base: `cgr.dev/chainguard/`, `node:20.10.0-alpine`.\",\"rule_id\":\"unapproved-base-image\",\"score\":10.0,\"severity\":\"critical\",\"source\":\"image\",\"title\":\"Base image `node:16-alpine` is not in the approved catalogue\"}],\"head_sha\":\"883790635cb0cfdb9f19d4ba2070bf85fb545304\",\"metrics\":{\"duration_s\":2.0,\"files\":1,\"findings_critical\":1,\"findings_high\":0,\"findings_low\":0,\"findings_medium\":0,\"llm_calls\":0,\"llm_files_scanned\":0,\"llm_scan_calls\":0,\"llm_usd\":0.0,\"reproducible_s\":0.0},\"models\":null,\"pr\":15,\"repo\":\"ycrliu/test-with-scanner\",\"review_id\":6122901834,\"review_url\":\"https://github.com/ycrliu/test-with-scanner/pull/15#pullrequestreview-6122901834\",\"routing\":[{\"handling\":\"reproducible analysis\",\"path\":\"packages/analytics/Dockerfile\",\"route\":\"dependency\"}],\"scanned_at\":\"2026-12-01T00:16:49Z\",\"scanner_ref\":\"e75b2a7400d35ed63f6dbc96738e130dabfb1c59\",\"summary_review_id\":6122901834,\"summary_review_url\":\"https://github.com/ycrliu/test-with-scanner/pull/15#pullrequestreview-6122901834\",\"verdict\":\"blocked\"}"
+ },
+ "hash": {
+  "S": "be73d9671b7491b99749ed9e9ea6657bf6b8aa6d2268d0a2399d6870f542bc97"
+ },
+ "pk": {
+  "S": "ycrliu/test-with-scanner#15"
+ },
+ "prev_hash": {
+  "S": "0000000000000000000000000000000000000000000000000000000000000000"
+ },
+ "sk": {
+  "S": "2026-12-01T00:16:49Z#0000#SCAN"
+ },
+ "type": {
+  "S": "SCAN"
+ }
+}
