@@ -1,0 +1,20 @@
+{
+ "body": {
+  "S": "{\"author\":\"ycrliu\",\"base_sha\":\"d8f827d61c723df02208564d758712e53c3fa547\",\"errors\":[],\"findings\":[{\"anchor\":\"FROM node:16-alpine\",\"comment_id\":4747805311,\"comment_url\":\"https://github.com/ycrliu/test-with-scanner/pull/15#discussion_r4747805311\",\"compliance_rule\":null,\"confidence\":1.0,\"id\":\"4d7d72cc67\",\"inline\":true,\"line\":1,\"owasp\":\"A06:2021 Vulnerable and Outdated Components\",\"path\":\"packages/analytics/Dockerfile\",\"remediation\":\"Move to a current, approved base image tag and rebuild.\",\"rule_id\":\"grype-image\",\"score\":10.0,\"severity\":\"critical\",\"source\":\"grype\",\"title\":\"Base image `node:16-alpine` has 150 known vulnerabilities (6 critical, 60 high, 63 medium, 21 low)\"},{\"anchor\":\"FROM node:16-alpine\",\"comment_id\":4747415690,\"comment_url\":\"https://github.com/ycrliu/test-with-scanner/pull/15#discussion_r4747415690\",\"compliance_rule\":\"SUPPLY-001\",\"confidence\":1.0,\"id\":\"e234127bf8\",\"inline\":true,\"line\":1,\"owasp\":null,\"path\":\"packages/analytics/Dockerfile\",\"remediation\":\"Use an approved base: `cgr.dev/chainguard/`, `node:20.10.0-alpine`.\",\"rule_id\":\"unapproved-base-image\",\"score\":10.0,\"severity\":\"critical\",\"source\":\"image\",\"title\":\"Base image `node:16-alpine` is not in the approved catalogue\"}],\"head_sha\":\"883790635cb0cfdb9f19d4ba2070bf85fb545304\",\"metrics\":{\"duration_s\":44.4,\"files\":1,\"files_covered\":1,\"findings_critical\":2,\"findings_high\":0,\"findings_low\":0,\"findings_medium\":0,\"llm_calls\":0,\"llm_fallbacks\":0,\"llm_files_scanned\":0,\"llm_scan_calls\":0,\"llm_usd\":0.0,\"reproducible_s\":39.6,\"time_to_deterministic_s\":71.7,\"time_to_final_s\":74.7},\"models\":null,\"pr\":15,\"repo\":\"ycrliu/test-with-scanner\",\"review_id\":6122901834,\"review_url\":\"https://github.com/ycrliu/test-with-scanner/pull/15#pullrequestreview-6122901834\",\"routing\":[{\"handling\":\"reproducible analysis\",\"path\":\"packages/analytics/Dockerfile\",\"route\":\"dependency\"}],\"scanned_at\":\"2026-12-01T01:06:16Z\",\"scanner_ref\":\"d8f827d61c723df02208564d758712e53c3fa547\",\"summary_review_id\":6122901834,\"summary_review_url\":\"https://github.com/ycrliu/test-with-scanner/pull/15#pullrequestreview-6122901834\",\"verdict\":\"blocked\"}"
+ },
+ "hash": {
+  "S": "d16e3a9f1b4815448e8b9a041ef6aab2be285eaf4132c9284250969a43c53c55"
+ },
+ "pk": {
+  "S": "ycrliu/test-with-scanner#15"
+ },
+ "prev_hash": {
+  "S": "86233e0b73ed518b9f12ac3434cdf6380dbf42146535f6a73d84b95f06dad444"
+ },
+ "sk": {
+  "S": "2026-12-01T01:06:16Z#0002#SCAN"
+ },
+ "type": {
+  "S": "SCAN"
+ }
+}
