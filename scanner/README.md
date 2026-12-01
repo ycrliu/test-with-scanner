@@ -63,9 +63,12 @@ real model calls.
 
 ## Observability
 
-- **Dashboard:** [`DASHBOARD.md` on the `mock-aws-state` branch](https://github.com/ycrliu/test-with-scanner/blob/mock-aws-state/DASHBOARD.md),
-  regenerated on every scanner run from the scan table. GitHub renders the tables and Mermaid charts, so nothing is
-  hosted. The SLO table also appears on each workflow run's summary page.
+- **Live dashboard:** `./.venv/bin/python -m scanner.runtime serve --repo ycrliu/test-with-scanner`, then open
+  http://127.0.0.1:8787. A local page (`scanner/dashboard/`) that refreshes itself every few seconds: SLO tiles,
+  paging status, every open PR with its gate state, findings and any scan running right now, scan time and cost
+  charts, findings by source, Semgrep rule activity and recent scans. It reads the scan table from a checkout of the
+  `mock-aws-state` branch in `.mockaws/` (pulled on every refresh) and open PRs and running scans from the GitHub API.
+  Read-only, bound to localhost. Stands in for a CloudWatch / Grafana board.
 - **KPIs and targets** (`slo` in `config.yml`): time to deterministic result (p99 5 min), time to final result
   (p95 10 min, p99 15 min), coverage (99% of changed files analysed as routed), LLM cost per scan (p95 $0.10, p99 $1.00).
   Times run from the pull-request event to the result showing on the PR. The deterministic result shows as a
@@ -81,13 +84,13 @@ python3 -m venv .venv && ./.venv/bin/pip install -r scanner/requirements.txt
 # .env needs ANTHROPIC_API_KEY; the GitHub token comes from `gh auth token`
 ./.venv/bin/python -m scanner.runtime scan --repo ycrliu/test-with-scanner --pr 4 --dry-run   # prints what it would post
 ./.venv/bin/python -m scanner.runtime cron      # refresh threat intel
-./.venv/bin/python -m scanner.runtime dashboard # write DASHBOARD.md into the state dir
+git clone -b mock-aws-state https://github.com/ycrliu/test-with-scanner.git .mockaws    # once: the scan table
+./.venv/bin/python -m scanner.runtime serve --repo ycrliu/test-with-scanner   # live dashboard on http://127.0.0.1:8787
 ./.venv/bin/python -m scanner.runtime monitor --repo ycrliu/test-with-scanner --dry-run   # evaluate the paging rule
 ./.venv/bin/python -m scanner.runtime verify    # audit hash chains
 ```
 
-For `kpis` and `verify` against CI data, check out the state branch first:
-`git worktree add .mockaws origin/mock-aws-state`.
+`kpis` and `verify` also read the `.mockaws/` checkout.
 
 ## What is mocked, and what the demo does not cover
 

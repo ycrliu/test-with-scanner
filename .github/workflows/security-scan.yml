@@ -56,12 +56,6 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MOCK_AWS_STATE_DIR: .mockaws
         run: python -m scanner.runtime webhook
-      - name: Refresh dashboard
-        if: always()
-        continue-on-error: true      # observability must never fail the gate
-        env:
-          MOCK_AWS_STATE_DIR: .mockaws
-        run: python -m scanner.runtime dashboard
       - name: Persist mock AWS state
         if: always()
         working-directory: .mockaws
