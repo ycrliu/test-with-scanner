@@ -1,0 +1,6 @@
+{
+ "advisories": [],
+ "ecosystem": "npm",
+ "package": "@opentelemetry/resource-detector-aws",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

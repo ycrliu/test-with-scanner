@@ -1,0 +1,44 @@
+{
+ "advisories": [
+  {
+   "aliases": [
+    "CVE-2026-41907",
+    "CVE-2026-41988"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N",
+   "id": "GHSA-w5hq-g745-h8pq",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "11.1.1"
+     }
+    ],
+    [
+     {
+      "introduced": "12.0.0"
+     },
+     {
+      "fixed": "12.0.1"
+     }
+    ],
+    [
+     {
+      "introduced": "13.0.0"
+     },
+     {
+      "fixed": "13.0.1"
+     }
+    ]
+   ],
+   "summary": "uuid: Missing buffer bounds check in v3/v5/v6 when buf is provided",
+   "versions": []
+  }
+ ],
+ "ecosystem": "npm",
+ "package": "uuid",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

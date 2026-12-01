@@ -1,0 +1,239 @@
+{
+ "advisories": [
+  {
+   "aliases": [
+    "CVE-2026-48068"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+   "id": "GHSA-5375-pq7m-f5r2",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "1.9.16"
+     }
+    ],
+    [
+     {
+      "introduced": "1.10.0"
+     },
+     {
+      "fixed": "1.10.12"
+     }
+    ],
+    [
+     {
+      "introduced": "1.11.0"
+     },
+     {
+      "fixed": "1.11.4"
+     }
+    ],
+    [
+     {
+      "introduced": "1.12.0"
+     },
+     {
+      "fixed": "1.12.7"
+     }
+    ],
+    [
+     {
+      "introduced": "1.13.0"
+     },
+     {
+      "fixed": "1.13.5"
+     }
+    ],
+    [
+     {
+      "introduced": "1.14.0"
+     },
+     {
+      "fixed": "1.14.4"
+     }
+    ]
+   ],
+   "summary": "@grpc/grpc-js: A malformed request can cause a server crash",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2024-37168"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+   "id": "GHSA-7v5v-9h63-cj86",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "1.10.0"
+     },
+     {
+      "fixed": "1.10.9"
+     }
+    ],
+    [
+     {
+      "introduced": "1.9.0"
+     },
+     {
+      "fixed": "1.9.15"
+     }
+    ],
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "1.8.22"
+     }
+    ]
+   ],
+   "summary": "@grpc/grpc-js can allocate memory for incoming messages well above configured limits",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2026-48069"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+   "id": "GHSA-99f4-grh7-6pcq",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "1.9.16"
+     }
+    ],
+    [
+     {
+      "introduced": "1.10.0"
+     },
+     {
+      "fixed": "1.10.12"
+     }
+    ],
+    [
+     {
+      "introduced": "1.11.0"
+     },
+     {
+      "fixed": "1.11.4"
+     }
+    ],
+    [
+     {
+      "introduced": "1.12.0"
+     },
+     {
+      "fixed": "1.12.7"
+     }
+    ],
+    [
+     {
+      "introduced": "1.13.0"
+     },
+     {
+      "fixed": "1.13.5"
+     }
+    ],
+    [
+     {
+      "introduced": "1.14.0"
+     },
+     {
+      "fixed": "1.14.4"
+     }
+    ]
+   ],
+   "summary": "@grpc/grpc-js: An incoming malformed compressed message can cause a client or server crash",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2026-101915"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N",
+   "id": "GHSA-f596-whhp-79r4",
+   "label": "LOW",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "1.13.6"
+     }
+    ],
+    [
+     {
+      "introduced": "1.14.0"
+     },
+     {
+      "fixed": "1.14.5"
+     }
+    ]
+   ],
+   "summary": "@grpc/grpc-js: The server transmits some error messages thrown by method handlers to the client in status messages",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2026-101916"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N",
+   "id": "GHSA-m9gg-hp2v-232j",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "1.13.6"
+     }
+    ],
+    [
+     {
+      "introduced": "1.14.0"
+     },
+     {
+      "fixed": "1.14.5"
+     }
+    ]
+   ],
+   "summary": "@grpc/grpc-js: In certain configurations, getAuthContext can return unauthorized certificates as though they were authorized",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2020-7768"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+   "id": "GHSA-pp75-xfpw-37g9",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "1.1.8"
+     }
+    ]
+   ],
+   "summary": "Prototype pollution in grpc and @grpc/grpc-js",
+   "versions": []
+  }
+ ],
+ "ecosystem": "npm",
+ "package": "@grpc/grpc-js",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

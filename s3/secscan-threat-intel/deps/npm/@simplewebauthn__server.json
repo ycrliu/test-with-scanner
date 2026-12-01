@@ -1,0 +1,25 @@
+{
+ "advisories": [
+  {
+   "aliases": [],
+   "cvss": null,
+   "id": "GHSA-6hxq-p678-4hr2",
+   "label": "LOW",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "13.3.2"
+     }
+    ]
+   ],
+   "summary": "SimpleWebAuthn: Registration verification does not sufficiently ensure that attestation certificates chain to a trust anchor",
+   "versions": []
+  }
+ ],
+ "ecosystem": "npm",
+ "package": "@simplewebauthn/server",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

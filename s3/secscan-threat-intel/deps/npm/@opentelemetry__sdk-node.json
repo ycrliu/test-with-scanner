@@ -1,0 +1,27 @@
+{
+ "advisories": [
+  {
+   "aliases": [
+    "CVE-2026-44902"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+   "id": "GHSA-q7rr-3cgh-j5r3",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0.57.0"
+     },
+     {
+      "fixed": "0.217.0"
+     }
+    ]
+   ],
+   "summary": "Prometheus exporter process crash via malformed HTTP request",
+   "versions": []
+  }
+ ],
+ "ecosystem": "npm",
+ "package": "@opentelemetry/sdk-node",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

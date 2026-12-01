@@ -1,0 +1,6 @@
+{
+ "advisories": [],
+ "ecosystem": "npm",
+ "package": "inversify-express-utils",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

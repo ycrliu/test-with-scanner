@@ -1,0 +1,6 @@
+{
+ "advisories": [],
+ "ecosystem": "npm",
+ "package": "grpc_tools_node_protoc_ts",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

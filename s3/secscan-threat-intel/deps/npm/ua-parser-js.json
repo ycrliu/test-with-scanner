@@ -1,0 +1,155 @@
+{
+ "advisories": [
+  {
+   "aliases": [
+    "CVE-2020-7793"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+   "id": "GHSA-394c-5j6w-4xmx",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "0.7.23"
+     }
+    ]
+   ],
+   "summary": "ua-parser-js Regular Expression Denial of Service vulnerability",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2020-7733"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+   "id": "GHSA-662x-fhqg-9p8v",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "0.7.22"
+     }
+    ]
+   ],
+   "summary": "Regular Expression Denial of Service in ua-parser-js",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2021-27292"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+   "id": "GHSA-78cj-fxph-m83p",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0.7.14"
+     },
+     {
+      "fixed": "0.7.24"
+     }
+    ]
+   ],
+   "summary": "Regular Expression Denial of Service (ReDoS) in ua-parser-js",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2026-48125"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+   "id": "GHSA-9h5v-pfqq-x599",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "2.0.1"
+     },
+     {
+      "fixed": "2.0.10"
+     }
+    ]
+   ],
+   "summary": "UAParser.js: Unbounded `Sec-CH-UA-Model` parsing can trigger ReDoS in `withClientHints()`",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2022-25927"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+   "id": "GHSA-fhg7-m89q-25r3",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0.7.30"
+     },
+     {
+      "fixed": "0.7.33"
+     }
+    ],
+    [
+     {
+      "introduced": "0.8.0"
+     },
+     {
+      "fixed": "1.0.33"
+     }
+    ]
+   ],
+   "summary": "ReDoS Vulnerability in ua-parser-js version",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2021-4229"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+   "id": "GHSA-pjwm-rvh2-c87w",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0.7.29"
+     },
+     {
+      "fixed": "0.7.30"
+     }
+    ],
+    [
+     {
+      "introduced": "0.8.0"
+     },
+     {
+      "fixed": "0.8.1"
+     }
+    ],
+    [
+     {
+      "introduced": "1.0.0"
+     },
+     {
+      "fixed": "1.0.1"
+     }
+    ]
+   ],
+   "summary": "Embedded malware in ua-parser-js",
+   "versions": [
+    "0.7.29",
+    "0.8.0",
+    "1.0.0"
+   ]
+  }
+ ],
+ "ecosystem": "npm",
+ "package": "ua-parser-js",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

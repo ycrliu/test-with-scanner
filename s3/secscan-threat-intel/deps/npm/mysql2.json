@@ -1,0 +1,143 @@
+{
+ "advisories": [
+  {
+   "aliases": [],
+   "cvss": null,
+   "id": "GHSA-3f6p-5ww8-9rcr",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "3.22.0"
+     }
+    ]
+   ],
+   "summary": "MySQL2: Auth Plugin Downgrade to mysql_clear_password Leaks Plaintext Credentials",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2024-21509"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L",
+   "id": "GHSA-49j4-86m8-q2jw",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "3.9.4"
+     }
+    ]
+   ],
+   "summary": "mysql2 vulnerable to Prototype Poisoning",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2024-21511"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "id": "GHSA-4rch-2fh8-94vw",
+   "label": "CRITICAL",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "3.9.7"
+     }
+    ]
+   ],
+   "summary": "MySQL2 for Node Arbitrary Code Injection",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2024-21508"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "id": "GHSA-fpw7-j2hg-69v5",
+   "label": "CRITICAL",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "3.9.4"
+     }
+    ]
+   ],
+   "summary": "mysql2 Remote Code Execution (RCE) via the readCodeFor function",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2024-21507"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:L",
+   "id": "GHSA-mqr2-w7wj-jjgr",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "3.9.3"
+     }
+    ]
+   ],
+   "summary": "mysql2 cache poisoning vulnerability",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2024-21512"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:L",
+   "id": "GHSA-pmh2-wpjm-fj45",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "3.9.8"
+     }
+    ]
+   ],
+   "summary": "mysql2 vulnerable to Prototype Pollution",
+   "versions": []
+  },
+  {
+   "aliases": [],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:H",
+   "id": "GHSA-rgwj-5xj2-c3m3",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "3.23.1"
+     }
+    ]
+   ],
+   "summary": "MySQL2: Unbounded zlib inflate in compressed MySQL protocol handler allows decompression-bomb DoS",
+   "versions": []
+  }
+ ],
+ "ecosystem": "npm",
+ "package": "mysql2",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

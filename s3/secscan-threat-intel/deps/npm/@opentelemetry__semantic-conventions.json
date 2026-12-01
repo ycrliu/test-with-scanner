@@ -1,0 +1,6 @@
+{
+ "advisories": [],
+ "ecosystem": "npm",
+ "package": "@opentelemetry/semantic-conventions",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

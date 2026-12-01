@@ -1,0 +1,6 @@
+{
+ "advisories": [],
+ "ecosystem": "npm",
+ "package": "express-robots-txt",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

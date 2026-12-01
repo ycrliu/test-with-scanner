@@ -1,0 +1,6 @@
+{
+ "advisories": [],
+ "ecosystem": "npm",
+ "package": "@opentelemetry/instrumentation-winston",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

@@ -1,0 +1,131 @@
+{
+ "advisories": [
+  {
+   "aliases": [
+    "CVE-2026-73651"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:H/UI:R/S:U/C:H/I:H/A:N",
+   "id": "GHSA-2rp8-mm9q-fp49",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "0.3.31"
+     }
+    ],
+    [
+     {
+      "introduced": "1.0.0"
+     },
+     {
+      "fixed": "1.1.0"
+     }
+    ]
+   ],
+   "summary": " TypeORM: migration:generate template-literal code injection",
+   "versions": []
+  },
+  {
+   "aliases": [],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N",
+   "id": "GHSA-9ggv-8w38-r7pm",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "0.1.12"
+     },
+     {
+      "fixed": "0.3.29"
+     }
+    ]
+   ],
+   "summary": "TypeORM: SQL Injection in UpdateQueryBuilder/SoftDeleteQueryBuilder orderBy (MySQL/MariaDB)",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2022-33171"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "id": "GHSA-fx4w-v43j-vc45",
+   "label": "CRITICAL",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "0.3.0"
+     }
+    ]
+   ],
+   "summary": "SQL injection in typeORM",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2020-8158"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "id": "GHSA-pf2j-9qmp-jqr2",
+   "label": "CRITICAL",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "0.2.25"
+     }
+    ]
+   ],
+   "summary": "TypeORM vulnerable to MAID and Prototype Pollution",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2025-60542"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N",
+   "id": "GHSA-q2pj-6v73-8rgj",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "0.3.26"
+     }
+    ]
+   ],
+   "summary": "TypeORM vulnerable to SQL injection via crafted request to repository.save or repository.update",
+   "versions": []
+  },
+  {
+   "aliases": [],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "id": "GHSA-w7q7-vjp8-7jv4",
+   "label": "CRITICAL",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "0.1.15"
+     }
+    ]
+   ],
+   "summary": "SQL Injection in typeorm",
+   "versions": []
+  }
+ ],
+ "ecosystem": "npm",
+ "package": "typeorm",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

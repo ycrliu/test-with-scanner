@@ -1,0 +1,47 @@
+{
+ "advisories": [
+  {
+   "aliases": [
+    "CVE-2022-21227"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+   "id": "GHSA-9qrh-qjmc-5w2p",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "5.0.0"
+     },
+     {
+      "fixed": "5.0.3"
+     }
+    ]
+   ],
+   "summary": "Denial-of-Service when binding invalid parameters in sqlite3",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2022-43441"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "id": "GHSA-jqv5-7xpx-qj74",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "5.0.0"
+     },
+     {
+      "fixed": "5.1.5"
+     }
+    ]
+   ],
+   "summary": "sqlite vulnerable to code execution due to Object coercion",
+   "versions": []
+  }
+ ],
+ "ecosystem": "npm",
+ "package": "sqlite3",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

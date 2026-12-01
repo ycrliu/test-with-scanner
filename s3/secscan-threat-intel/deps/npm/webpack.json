@@ -1,0 +1,87 @@
+{
+ "advisories": [
+  {
+   "aliases": [
+    "CVE-2025-68157"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:L/UI:R/S:U/C:L/I:L/A:N",
+   "id": "GHSA-38r7-794h-5758",
+   "label": "LOW",
+   "ranges": [
+    [
+     {
+      "introduced": "5.49.0"
+     },
+     {
+      "fixed": "5.104.0"
+     }
+    ]
+   ],
+   "summary": "webpack buildHttp HttpUriPlugin allowedUris bypass via HTTP redirects \u2192 SSRF + cache persistence",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2024-43788"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:L/I:L/A:H",
+   "id": "GHSA-4vvj-4cpr-p986",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "5.0.0-alpha.0"
+     },
+     {
+      "fixed": "5.94.0"
+     }
+    ]
+   ],
+   "summary": "Webpack's AutoPublicPathRuntimeModule has a DOM Clobbering Gadget that leads to XSS",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2025-68458"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:L/UI:R/S:U/C:L/I:L/A:N",
+   "id": "GHSA-8fgc-7cc6-rx7x",
+   "label": "LOW",
+   "ranges": [
+    [
+     {
+      "introduced": "5.49.0"
+     },
+     {
+      "fixed": "5.104.1"
+     }
+    ]
+   ],
+   "summary": "webpack buildHttp: allowedUris allow-list bypass via URL userinfo (@) leading to build-time SSRF behavior",
+   "versions": []
+  },
+  {
+   "aliases": [
+    "CVE-2023-28154"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "id": "GHSA-hc6q-2mpp-qw7j",
+   "label": "CRITICAL",
+   "ranges": [
+    [
+     {
+      "introduced": "5.0.0"
+     },
+     {
+      "fixed": "5.76.0"
+     }
+    ]
+   ],
+   "summary": "Cross-realm object access in Webpack 5",
+   "versions": []
+  }
+ ],
+ "ecosystem": "npm",
+ "package": "webpack",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

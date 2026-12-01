@@ -1,0 +1,6 @@
+{
+ "advisories": [],
+ "ecosystem": "npm",
+ "package": "ts-loader",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

@@ -1,0 +1,6 @@
+{
+ "advisories": [],
+ "ecosystem": "npm",
+ "package": "express-winston",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}

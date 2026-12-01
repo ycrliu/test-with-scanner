@@ -1,0 +1,6 @@
+{
+ "advisories": [],
+ "ecosystem": "npm",
+ "package": "@opentelemetry/propagator-aws-xray",
+ "source": "osv.dev (mock stand-in for Socket/Snyk)"
+}
