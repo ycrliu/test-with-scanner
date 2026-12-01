@@ -1,0 +1,20 @@
+{
+ "body": {
+  "S": "{\"author\":\"ycrliu\",\"base_sha\":\"d8f827d61c723df02208564d758712e53c3fa547\",\"errors\":[],\"findings\":[],\"head_sha\":\"0e2eec58605cf005359258bbdc9b2e669d377ce2\",\"metrics\":{\"duration_s\":10.5,\"files\":3,\"files_covered\":3,\"findings_critical\":0,\"findings_high\":0,\"findings_low\":0,\"findings_medium\":0,\"llm_calls\":1,\"llm_fallbacks\":0,\"llm_files_scanned\":0,\"llm_s\":4.3,\"llm_scan_calls\":0,\"llm_usd\":0.0072,\"reproducible_s\":1.9,\"time_to_deterministic_s\":45.9,\"time_to_final_s\":52.1},\"models\":{\"scan\":\"claude-opus-5-5\",\"triage\":\"claude-sonnet-5-5\"},\"pr\":2,\"repo\":\"ycrliu/test-with-scanner\",\"review_id\":6121062499,\"review_url\":\"https://github.com/ycrliu/test-with-scanner/pull/2#pullrequestreview-6121062499\",\"routing\":[{\"handling\":\"LLM: triaged out\",\"path\":\"packages/time/src/Domain/Time/Timer.spec.ts\",\"route\":\"app\"},{\"handling\":\"LLM: triaged out\",\"path\":\"packages/time/src/Domain/Time/Timer.ts\",\"route\":\"app\"},{\"handling\":\"LLM: triaged out\",\"path\":\"packages/time/src/Domain/Time/TimerInterface.ts\",\"route\":\"app\"}],\"scanned_at\":\"2026-12-01T01:05:29Z\",\"scanner_ref\":\"d8f827d61c723df02208564d758712e53c3fa547\",\"summary_review_id\":6121062499,\"summary_review_url\":\"https://github.com/ycrliu/test-with-scanner/pull/2#pullrequestreview-6121062499\",\"verdict\":\"lgtm\"}"
+ },
+ "hash": {
+  "S": "479b93cdbdcf4d47bef5c374d5f91c7a939d654ba6fe00f0b12c669731c9c3cb"
+ },
+ "pk": {
+  "S": "ycrliu/test-with-scanner#2"
+ },
+ "prev_hash": {
+  "S": "64c85224d357bd0ba631bcc1d2d89065efa829357a2ad5ce16c73535da87cecf"
+ },
+ "sk": {
+  "S": "2026-12-01T01:05:29Z#0001#SCAN"
+ },
+ "type": {
+  "S": "SCAN"
+ }
+}
