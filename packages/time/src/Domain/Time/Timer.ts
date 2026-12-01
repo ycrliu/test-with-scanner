@@ -83,6 +83,10 @@ export class Timer implements TimerInterface {
     return dayjs.utc().add(n, 'days').toDate()
   }
 
+  getUTCDateNMinutesAhead(n: number): Date {
+    return dayjs.utc().add(n, 'minutes').toDate()
+  }
+
   getUTCDateNHoursAgo(n: number): Date {
     return dayjs.utc().subtract(n, 'hours').toDate()
   }
