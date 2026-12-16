@@ -38,6 +38,42 @@
   },
   {
    "aliases": [
+    "CVE-2026-137201"
+   ],
+   "cvss": "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+   "id": "GHSA-rfgr-cjwv-66j6",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "5.7.3"
+     }
+    ],
+    [
+     {
+      "introduced": "6.0.0"
+     },
+     {
+      "fixed": "6.3.2"
+     }
+    ],
+    [
+     {
+      "introduced": "7.0.0"
+     },
+     {
+      "fixed": "7.8.6"
+     }
+    ]
+   ],
+   "summary": "node-semver has Regular Expression Denial of Service (ReDoS) in range parsing",
+   "versions": []
+  },
+  {
+   "aliases": [
     "CVE-2015-8855"
    ],
    "cvss": "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
