@@ -60,6 +60,26 @@
   },
   {
    "aliases": [
+    "CVE-2026-139877"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N",
+   "id": "GHSA-f763-mv98-7rv9",
+   "label": "HIGH",
+   "ranges": [
+    [
+     {
+      "introduced": "0"
+     },
+     {
+      "fixed": "3.25.0"
+     }
+    ]
+   ],
+   "summary": "mysql2: SQL injection under the server's NO_BACKSLASH_ESCAPES SQL mode",
+   "versions": []
+  },
+  {
+   "aliases": [
     "CVE-2024-21508"
    ],
    "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
