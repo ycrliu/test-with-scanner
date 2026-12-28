@@ -1,7 +1,9 @@
 {
  "advisories": [
   {
-   "aliases": [],
+   "aliases": [
+    "CVE-2026-160498"
+   ],
    "cvss": null,
    "id": "GHSA-6hxq-p678-4hr2",
    "label": "LOW",
