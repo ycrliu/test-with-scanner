@@ -147,6 +147,42 @@
     "0.8.0",
     "1.0.0"
    ]
+  },
+  {
+   "aliases": [
+    "CVE-2026-162117"
+   ],
+   "cvss": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+   "id": "GHSA-xmcr-vgrj-vxj8",
+   "label": "MODERATE",
+   "ranges": [
+    [
+     {
+      "introduced": "0.1.0"
+     },
+     {
+      "fixed": "0.7.42"
+     }
+    ],
+    [
+     {
+      "introduced": "1.0.0"
+     },
+     {
+      "fixed": "1.0.42"
+     }
+    ],
+    [
+     {
+      "introduced": "2.0.0"
+     },
+     {
+      "fixed": "2.0.11"
+     }
+    ]
+   ],
+   "summary": "UAParser.js: Polynomial ReDoS (Regular-Expression Denial-of-Service) in Naver and Archos detection",
+   "versions": []
   }
  ],
  "ecosystem": "npm",
